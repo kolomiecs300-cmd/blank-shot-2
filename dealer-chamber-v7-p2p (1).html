@@ -1,0 +1,1754 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#080706" />
+  <title>DEALER CHAMBER MK-VII — 4-Player P2P / Multi-Tab</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23080706'/%3E%3Crect x='10' y='4' width='12' height='17' rx='2' fill='%23c42323'/%3E%3Crect x='9' y='20' width='14' height='8' rx='1' fill='%23c39a54'/%3E%3C/svg%3E" />
+  <meta name="description" content="Синхронна гра на 4 гравці (Дилер + 3 гравці) без сервера: WebRTC онлайн або миттєвий локальний режим вкладок у стилі Buckshot Roulette." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #070605;
+      --metal-1: #181512;
+      --metal-2: #211d18;
+      --edge-light: rgba(255, 232, 198, 0.08);
+      --border: rgba(164, 144, 118, 0.22);
+      --border-strong: rgba(217, 138, 43, 0.48);
+      --bone: #e8decb;
+      --ash: #908474;
+      --ash-dim: #635a4f;
+      --amber: #d98a2b;
+      --amber-bright: #f5b34b;
+      --amber-dim: rgba(217, 138, 43, 0.14);
+      --live: #c42323;
+      --live-bright: #ff4a4a;
+      --live-bg: rgba(196, 35, 35, 0.16);
+      --blank: #2c6da8;
+      --blank-bright: #67aef0;
+      --blank-bg: rgba(44, 109, 168, 0.16);
+      --ok: #5cb868;
+      --fx: 1;
+      --font-display: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+      --font-mono: 'IBM Plex Mono', 'Share Tech Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font-crt: 'Share Tech Mono', 'IBM Plex Mono', ui-monospace, monospace;
+      --snap: cubic-bezier(0.2, 0.9, 0.25, 1);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: var(--bg-void);
+      color: var(--bone);
+      font-family: var(--font-mono);
+      overflow-x: hidden;
+    }
+    body {
+      background:
+        radial-gradient(ellipse 90% 55% at 50% -8%, rgba(217, 138, 43, 0.14), transparent 58%),
+        radial-gradient(ellipse 65% 45% at 12% 108%, rgba(196, 35, 35, 0.1), transparent 55%),
+        radial-gradient(ellipse 65% 45% at 88% 108%, rgba(44, 109, 168, 0.08), transparent 55%),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.012) 0 1px, transparent 1px 4px),
+        linear-gradient(180deg, #0d0b09 0%, #070605 55%, #050403 100%);
+      padding: 14px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    html:fullscreen body, html:-webkit-full-screen body {
+      padding-top: max(14px, env(safe-area-inset-top));
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
+    }
+
+    /* CRT Atmosphere */
+    .crt-grain {
+      position: fixed; inset: 0; pointer-events: none; z-index: 900;
+      opacity: calc(0.15 * var(--fx));
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+      background-size: 220px 220px; mix-blend-mode: overlay;
+      animation: grainJitter 0.35s steps(3) infinite;
+    }
+    .crt-scanlines {
+      position: fixed; inset: 0; pointer-events: none; z-index: 901;
+      opacity: calc(0.4 * var(--fx));
+      background: repeating-linear-gradient(0deg, rgba(0,0,0,0.28) 0 1px, rgba(255,255,255,0.025) 1px 3px);
+    }
+    .crt-vignette {
+      position: fixed; inset: 0; pointer-events: none; z-index: 902;
+      background: radial-gradient(circle at 50% 45%, transparent 48%, rgba(0,0,0,0.72) 100%);
+      opacity: clamp(0.45, calc(0.75 * var(--fx)), 1);
+    }
+    .crt-flicker {
+      position: fixed; inset: 0; pointer-events: none; z-index: 903;
+      background: rgba(245, 179, 75, 0.045); opacity: 0;
+      animation: ambientFlicker 5.6s infinite;
+    }
+    .crt-sweep {
+      position: fixed; left: 0; right: 0; height: 14vh; top: -16vh; pointer-events: none; z-index: 904;
+      background: linear-gradient(180deg, transparent, rgba(245,179,75,0.045), transparent);
+      opacity: calc(var(--fx) * 0.85);
+      animation: sweepBar 7.5s linear infinite;
+    }
+    body.fx-off .crt-grain, body.fx-off .crt-scanlines, body.fx-off .crt-flicker, body.fx-off .crt-sweep { display: none; }
+    body.flicker-burst .app { animation: screenBump 0.24s steps(3) 1; }
+
+    @keyframes grainJitter { 0%{transform:translate(0,0)} 33%{transform:translate(-2px,3px)} 66%{transform:translate(3px,-2px)} 100%{transform:translate(-1px,-3px)} }
+    @keyframes sweepBar { 0%{transform:translateY(0)} 100%{transform:translateY(130vh)} }
+    @keyframes ambientFlicker { 0%,100%{opacity:0} 9%{opacity:calc(.32*var(--fx))} 10%{opacity:0} 61%{opacity:0} 61.6%{opacity:calc(.55*var(--fx))} 62.2%{opacity:0} 63%{opacity:calc(.25*var(--fx))} 64%{opacity:0} }
+    @keyframes screenBump { 0%{transform:translate(0,0)} 25%{transform:translate(calc(-4px*var(--fx)),calc(3px*var(--fx)))} 60%{transform:translate(calc(4px*var(--fx)),calc(-3px*var(--fx)))} 100%{transform:translate(0,0)} }
+    @keyframes panelPowerOn { 0%{opacity:0;transform:translateY(10px) scaleY(.97);filter:brightness(1.6)} 100%{opacity:1;transform:translateY(0) scaleY(1);filter:brightness(1)} }
+    @keyframes lampPulse { 0%,100%{opacity:1;box-shadow:0 0 8px rgba(245,179,75,.85)} 50%{opacity:.45;box-shadow:0 0 2px rgba(245,179,75,.25)} }
+    @keyframes alertPulse { 0%,100%{border-color:rgba(245,179,75,.95);box-shadow:0 0 22px rgba(217,138,43,.32)} 50%{border-color:rgba(245,179,75,.35);box-shadow:0 0 4px rgba(217,138,43,.08)} }
+
+    .app {
+      width: 100%; max-width: 680px;
+      display: flex; flex-direction: column; gap: 12px;
+      position: relative; z-index: 10; padding-bottom: 28px;
+    }
+    .panel {
+      position: relative;
+      background:
+        linear-gradient(180deg, rgba(255,232,200,0.03) 0%, transparent 28%),
+        linear-gradient(160deg, var(--metal-2) 0%, var(--metal-1) 62%, #110f0d 100%);
+      border: 1px solid var(--border);
+      border-radius: 6px; padding: 15px;
+      box-shadow: inset 0 1px 0 var(--edge-light), inset 0 -1px 0 rgba(0,0,0,0.65), 0 14px 34px rgba(0,0,0,0.68);
+      animation: panelPowerOn 0.36s var(--snap) both;
+    }
+    .rivets::before, .rivets::after, .rivet-b {
+      content: ''; position: absolute; width: 6px; height: 6px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #736555, #231e19 72%);
+      box-shadow: 0 1px 1px rgba(0,0,0,0.8); pointer-events: none;
+    }
+    .rivets::before { top: 7px; left: 7px; }
+    .rivets::after { top: 7px; right: 7px; }
+    .rivet-b.l { bottom: 7px; left: 7px; }
+    .rivet-b.r { bottom: 7px; right: 7px; }
+
+    /* Header */
+    .chassis-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; flex-wrap: wrap; }
+    .brand-block { display: flex; align-items: center; gap: 11px; }
+    .pilot-lamp { width: 11px; height: 11px; border-radius: 50%; background: var(--amber-bright); border: 1px solid #3f280b; animation: lampPulse 2.4s ease-in-out infinite; flex-shrink: 0; }
+    .pilot-lamp.live-on { background: var(--ok); box-shadow: 0 0 10px rgba(92,184,104,0.85); }
+    .pilot-lamp.dealer { background: var(--live-bright); box-shadow: 0 0 10px rgba(255,74,74,0.85); animation-duration: 1.2s; }
+    .brand-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: 2.2px; line-height: 1; margin: 0; text-transform: uppercase; }
+    .brand-sub { font-size: 10px; letter-spacing: 1.3px; color: var(--ash); text-transform: uppercase; margin-top: 3px; }
+    .header-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .hw-icon-btn {
+      appearance: none; height: 34px; min-width: 34px; padding: 0 9px; border-radius: 4px;
+      border: 1px solid var(--border); background: linear-gradient(180deg, #27221d 0%, #161310 100%);
+      color: var(--bone); font-family: var(--font-mono); font-size: 11px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 2px 0 #080705;
+    }
+    .hw-icon-btn:hover { border-color: rgba(245,179,75,0.45); }
+    .hw-icon-btn.active { border-color: var(--border-strong); color: var(--amber-bright); background: linear-gradient(180deg, #332512 0%, #1d150b 100%); }
+    .hw-icon-btn.danger-active { border-color: rgba(255,74,74,0.55); color: #ff9c9c; background: linear-gradient(180deg, #3a1616 0%, #1d0c0c 100%); }
+
+    /* Shared UI */
+    .plate-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid rgba(164,144,118,0.14); flex-wrap: wrap; }
+    .plate-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--ash); display: flex; align-items: center; gap: 7px; }
+    .plate-label::before { content: ''; width: 6px; height: 6px; background: var(--amber); display: inline-block; }
+    .stencil-badge { font-family: var(--font-crt); font-size: 11px; letter-spacing: 1.4px; padding: 3px 8px; border: 1px solid rgba(217,138,43,0.45); background: rgba(217,138,43,0.11); color: var(--amber-bright); border-radius: 3px; text-transform: uppercase; }
+    .stencil-badge.ok { border-color: rgba(92,184,104,0.5); background: rgba(92,184,104,0.12); color: #a3ebad; }
+    .stencil-badge.empty { border-color: rgba(255,74,74,0.45); background: rgba(196,35,35,0.14); color: #ff9c9c; }
+
+    .btn {
+      appearance: none; border: 1px solid var(--border); border-radius: 4px; padding: 10px 12px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase;
+      color: var(--bone); background: linear-gradient(180deg, #27221d 0%, #171411 100%); cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 2px 0 #070605;
+    }
+    .btn:hover:not(:disabled) { border-color: rgba(245,179,75,0.45); filter: brightness(1.07); }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-primary { width: 100%; padding: 12px 14px; font-family: var(--font-display); font-size: 15px; letter-spacing: 1.7px; background: linear-gradient(180deg, #992222 0%, #631313 100%); border-color: rgba(255,92,92,0.55); color: #fff2f2; }
+    .btn-amber { background: linear-gradient(180deg, #8b5a1b 0%, #593810 100%); border-color: rgba(245,179,75,0.6); color: #fff3da; }
+    .btn-ok { background: linear-gradient(180deg, #2d6634 0%, #1c4221 100%); border-color: rgba(114,214,127,0.55); color: #e9ffec; }
+    .btn-danger-outline { background: rgba(140,26,26,0.18); border-color: rgba(255,86,86,0.4); color: #ffb3b3; }
+    .btn-ghost { background: rgba(255,255,255,0.03); color: var(--bone); }
+    .toggle-link { color: var(--amber-bright); background: none; border: none; padding: 0; font-family: var(--font-mono); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; cursor: pointer; text-decoration: underline; }
+
+    /* Lobby */
+    .lobby-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 500px) { .lobby-grid { grid-template-columns: 1fr; } }
+    .field-box { display: flex; flex-direction: column; gap: 5px; }
+    .field-lbl { font-size: 10px; letter-spacing: 1.3px; color: var(--ash); text-transform: uppercase; }
+    .hw-input {
+      width: 100%; padding: 10px 12px; border-radius: 3px; border: 1px solid var(--border);
+      background: #080706; color: var(--amber-bright); font-family: var(--font-crt); font-size: 15px;
+      letter-spacing: 1.5px; outline: none;
+    }
+    .hw-input:focus { border-color: var(--amber); }
+    .role-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 10px 0 12px; }
+    @media (max-width: 500px) { .role-grid { grid-template-columns: repeat(2, 1fr); } }
+    .role-chip {
+      appearance: none; border: 1px solid var(--border); background: #0e0c0a; color: var(--ash);
+      border-radius: 4px; padding: 11px 6px; font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      text-transform: uppercase; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .role-chip .r-sub { font-size: 9px; opacity: 0.72; letter-spacing: 0.7px; }
+    .role-chip.active { border-color: var(--amber-bright); background: var(--amber-dim); color: var(--amber-bright); }
+    .role-chip.dealer-role.active { border-color: var(--live-bright); background: var(--live-bg); color: #ffb3b3; }
+    .transport-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .hint-box { font-size: 11px; color: var(--ash); line-height: 1.5; background: #0b0a08; border: 1px dashed rgba(164,144,118,0.28); padding: 9px 11px; border-radius: 3px; margin-top: 10px; }
+    .hint-box strong { color: var(--amber-bright); }
+
+    /* Room Info Strip */
+    .room-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: #0c0a08; border: 1px solid rgba(164,144,118,0.22); border-radius: 4px; padding: 9px 12px;
+      margin-bottom: 12px; font-size: 11px;
+    }
+    .room-code-tag { font-family: var(--font-crt); font-size: 15px; color: var(--amber-bright); letter-spacing: 2px; }
+
+    /* Seats Bar (4 Players) */
+    .seats-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 520px) { .seats-bar { grid-template-columns: repeat(2, 1fr); } }
+    .seat-card {
+      background: #0e0c0a; border: 1px solid var(--border); border-radius: 4px; padding: 8px 9px;
+      display: flex; flex-direction: column; gap: 4px; position: relative;
+    }
+    .seat-card.me { border-color: rgba(245,179,75,0.62); background: rgba(217,138,43,0.08); }
+    .seat-card.has-req { border-color: var(--amber-bright); animation: alertPulse 1.1s infinite; }
+    .seat-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 9px; letter-spacing: 1px; color: var(--ash); text-transform: uppercase; }
+    .seat-dot { width: 7px; height: 7px; border-radius: 50%; background: #4a4239; }
+    .seat-dot.on { background: var(--ok); box-shadow: 0 0 6px rgba(92,184,104,0.85); }
+    .seat-name { font-size: 12px; font-weight: 700; color: var(--bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .seat-status { font-size: 9px; color: var(--ash-dim); letter-spacing: 0.7px; }
+    .seat-status.amber { color: var(--amber-bright); }
+    .seat-status.live { color: #ff8f8f; }
+
+    /* Incoming Permission Call Banner (Player) */
+    .perm-banner {
+      display: none;
+      background: linear-gradient(135deg, rgba(139,90,27,0.34), rgba(20,16,12,0.95));
+      border: 2px solid var(--amber-bright);
+      border-radius: 5px; padding: 14px; margin-bottom: 12px;
+      text-align: center; animation: alertPulse 1s infinite;
+    }
+    .perm-banner.open { display: block; }
+    .perm-title { font-family: var(--font-display); font-size: 19px; letter-spacing: 2px; color: var(--amber-bright); text-transform: uppercase; }
+    .perm-desc { font-size: 12px; color: var(--bone); margin: 5px 0 12px; }
+
+    /* Request Queue (Dealer) */
+    .req-queue { display: flex; flex-direction: column; gap: 7px; margin-bottom: 12px; }
+    .req-item {
+      background: #14100b; border: 1px solid rgba(245,179,75,0.55); border-radius: 4px;
+      padding: 10px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      animation: panelPowerOn 0.22s var(--snap) both;
+    }
+    .req-text { font-size: 11px; color: var(--bone); }
+    .req-text strong { color: var(--amber-bright); }
+    .req-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+    .req-btns .btn { padding: 6px 9px; font-size: 10px; }
+
+    /* Breach Tube */
+    .breach-window {
+      position: relative;
+      background: radial-gradient(ellipse 80% 90% at 50% 50%, rgba(28,23,18,0.9), #070605 90%);
+      border: 1px solid rgba(140,120,96,0.25); border-radius: 4px; padding: 14px 10px;
+      box-shadow: inset 0 6px 20px rgba(0,0,0,0.92); overflow: hidden;
+    }
+    .shell-rack { display: flex; justify-content: center; align-items: flex-end; gap: 7px; flex-wrap: wrap; min-height: 76px; }
+    .rack-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 3px 5px; border-radius: 3px; border: 1px solid transparent; transition: transform 0.2s var(--snap); }
+    .rack-slot.chambered { border-color: rgba(245,179,75,0.55); background: rgba(217,138,43,0.09); transform: translateY(-4px); }
+    .rack-slot.spent { opacity: 0.42; transform: translateY(3px) rotate(-6deg); }
+    .rack-slot.loading-in { animation: shellSlideIn 0.34s var(--snap) both; }
+    @keyframes shellSlideIn { 0%{opacity:0;transform:translateY(-30px) rotate(-8deg)} 100%{opacity:1;transform:translateY(0) rotate(0)} }
+    .rack-slot svg { width: 24px; height: 54px; display: block; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.78)); }
+    .rack-idx { font-family: var(--font-crt); font-size: 9px; color: var(--ash); }
+    .breach-caption { display: flex; justify-content: space-between; margin-top: 9px; font-size: 10px; color: var(--ash); letter-spacing: 1px; text-transform: uppercase; gap: 8px; flex-wrap: wrap; }
+    .breach-caption strong { color: var(--amber-bright); }
+
+    /* Metrics */
+    .metrics-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+    .lcd-cell { background: #080807; border: 1px solid rgba(140,120,96,0.22); border-radius: 3px; padding: 8px 10px; box-shadow: inset 0 2px 8px rgba(0,0,0,0.85); display: flex; flex-direction: column; gap: 3px; }
+    .lcd-lbl { font-size: 9px; color: var(--ash-dim); letter-spacing: 1.2px; text-transform: uppercase; }
+    .lcd-val { font-family: var(--font-crt); font-size: 20px; color: var(--bone); line-height: 1.1; }
+    .lcd-val.amber { color: var(--amber-bright); }
+
+    /* Action Decks */
+    .target-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .hw-chip {
+      appearance: none; flex: 1 1 auto; padding: 7px 9px; border-radius: 3px; border: 1px solid var(--border);
+      background: #14110e; color: var(--ash); font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+      letter-spacing: 0.8px; text-transform: uppercase; cursor: pointer;
+    }
+    .hw-chip.active { border-color: var(--amber); background: var(--amber-dim); color: var(--amber-bright); }
+    .hw-chip.fire-chip.active { border-color: var(--live-bright); background: var(--live-bg); color: #ffb3b3; }
+
+    .trigger-deck { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 480px) { .trigger-deck { grid-template-columns: 1fr; } }
+    .trigger-btn {
+      position: relative; appearance: none; width: 100%; border-radius: 5px; padding: 15px 12px;
+      border: 1px solid var(--border); color: var(--bone); font-family: var(--font-display);
+      font-size: 16px; font-weight: 700; letter-spacing: 1.7px; text-transform: uppercase; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 4px 0 #070605;
+    }
+    .trigger-btn:active:not(:disabled) { transform: translateY(2px); }
+    .trigger-btn:disabled { opacity: 0.42; cursor: not-allowed; filter: grayscale(0.5); }
+    .trigger-sub { font-family: var(--font-mono); font-size: 10px; font-weight: 600; opacity: 0.86; }
+    .trigger-phone { background: linear-gradient(180deg, #8b5a1b 0%, #5c3a11 100%); border-color: rgba(245,179,75,0.62); color: #fff3da; }
+    .trigger-fire {
+      background: repeating-linear-gradient(-45deg, rgba(0,0,0,0.18) 0 8px, transparent 8px 16px), linear-gradient(180deg, #991f1f 0%, #631111 100%);
+      border-color: rgba(255,92,92,0.6); color: #fff0f0;
+    }
+    .trigger-fire::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+      background: repeating-linear-gradient(90deg, #d98a2b 0 10px, #120d0a 10px 20px); opacity: 0.88;
+    }
+    .player-locked-fire {
+      background: repeating-linear-gradient(-45deg, rgba(164,144,118,0.05) 0 10px, transparent 10px 20px), #0c0a08;
+      border: 1px dashed rgba(164,144,118,0.34); border-radius: 5px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 14px; text-align: center; color: var(--ash); font-size: 11px; gap: 4px;
+    }
+    .player-locked-fire strong { font-family: var(--font-display); font-size: 14px; letter-spacing: 1.5px; color: #ff9c9c; text-transform: uppercase; }
+
+    /* Dealer Console */
+    .stepper-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .stepper-box { background: #0c0a08; border: 1px solid rgba(164,144,118,0.2); border-radius: 4px; padding: 9px 10px; }
+    .stepper-lbl { font-size: 9px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--ash); text-align: center; }
+    .stepper { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
+    .stepper .btn { padding: 7px 13px; font-size: 16px; line-height: 1; }
+    .stepper-num { font-family: var(--font-crt); font-size: 26px; color: var(--amber-bright); text-align: center; flex: 1; }
+    .summary-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .stat-plate { border-radius: 3px; padding: 9px 11px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; }
+    .stat-plate strong { font-family: var(--font-crt); font-size: 19px; line-height: 1; }
+    .stat-plate.live { background: var(--live-bg); border-color: rgba(255,74,74,0.4); color: #ffb3b3; }
+    .stat-plate.blank { background: var(--blank-bg); border-color: rgba(103,174,240,0.4); color: #bcdfff; }
+
+    .chamber-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    @media (max-width: 480px) { .chamber-grid { grid-template-columns: repeat(2, 1fr); } }
+    .shell-card {
+      background: linear-gradient(180deg, #1b1713 0%, #100e0b 100%);
+      border: 1px solid var(--border); border-radius: 4px; padding: 9px;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .shell-card.live-revealed { border-left: 3px solid var(--live-bright); }
+    .shell-card.blank-revealed { border-left: 3px solid var(--blank-bright); }
+    .shell-card.next-up { border-color: rgba(245,179,75,0.65); }
+    .shell-card.spent { opacity: 0.48; border-style: dashed; background: #0b0a08; }
+    .shell-top { display: flex; justify-content: space-between; font-size: 10px; color: var(--ash); font-weight: 700; }
+    .shell-code { font-family: var(--font-crt); font-size: 15px; letter-spacing: 1.8px; color: var(--bone); }
+    .shell-card.spent .shell-code { text-decoration: line-through; color: var(--ash-dim); }
+    .tag { font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 2px; text-transform: uppercase; width: fit-content; }
+    .tag.live { background: var(--live); color: #fff; }
+    .tag.blank { background: var(--blank); color: #fff; }
+    .tag.spent-tag { background: #362e26; color: #c7bba9; }
+    .tag.hidden { background: #26221e; color: #9c8f7d; }
+    .shell-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+    .mini-btn { flex: 1; border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--bone); border-radius: 3px; padding: 5px 4px; font-family: var(--font-mono); font-size: 9px; font-weight: 700; text-transform: uppercase; cursor: pointer; }
+    .mini-btn:hover { border-color: rgba(245,179,75,0.45); }
+    .mini-btn.spent-btn { background: rgba(196,35,35,0.25); border-color: rgba(255,92,92,0.5); color: #ffc2c2; }
+    .grant-mini-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-top: 2px; }
+    .dealer-actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 12px; }
+    .dealer-note { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 11px; color: var(--ash); }
+
+    /* Log & Toast */
+    .log-box {
+      max-height: 110px; overflow-y: auto; background: #090807; border: 1px solid rgba(164,144,118,0.16);
+      border-radius: 3px; padding: 8px 10px; font-size: 10px; line-height: 1.55; color: var(--ash);
+    }
+    .log-box div { border-bottom: 1px solid rgba(255,255,255,0.04); padding: 2px 0; }
+    .log-box .l-amber { color: var(--amber-bright); }
+    .log-box .l-live { color: #ff8a8a; }
+    .log-box .l-blank { color: #8bc6ff; }
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #1a1510; border: 1px solid var(--amber-bright); color: var(--bone);
+      padding: 10px 16px; border-radius: 4px; font-size: 11px; letter-spacing: 0.9px;
+      opacity: 0; pointer-events: none; z-index: 9800; transition: all 0.2s var(--snap);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.8); text-align: center; max-width: 90vw;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Calibration Drawer */
+    .calibration-drawer { display: none; }
+    .calibration-drawer.open { display: block; }
+    .cal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 480px) { .cal-grid { grid-template-columns: 1fr; } }
+    .slider-box { background: #0d0b09; border: 1px solid rgba(164,144,118,0.18); border-radius: 4px; padding: 9px 11px; }
+    .slider-top { display: flex; justify-content: space-between; font-size: 10px; color: var(--ash); text-transform: uppercase; margin-bottom: 7px; }
+    .slider-val { font-family: var(--font-crt); color: var(--amber-bright); }
+    input[type="range"].hw-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; background: #221d18; border: 1px solid rgba(164,144,118,0.25); border-radius: 2px; }
+    input[type="range"].hw-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 15px; height: 19px; background: linear-gradient(180deg, var(--amber-bright), #9e6217); border: 1px solid #3f280a; cursor: pointer; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .cal-sublabel { font-size: 10px; color: var(--ash); letter-spacing: 1.2px; text-transform: uppercase; margin-top: 10px; }
+
+    /* PIN Modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.86); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 9500; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { width: 100%; max-width: 340px; background: linear-gradient(180deg, #1d1915 0%, #0e0c0a 100%); border: 1px solid var(--border-strong); border-radius: 5px; padding: 20px; text-align: center; }
+    .pin-input { width: 100%; margin: 14px 0 8px; padding: 12px; font-family: var(--font-crt); font-size: 28px; letter-spacing: 14px; text-align: center; border-radius: 3px; border: 1px solid var(--border); background: #060504; color: var(--amber-bright); }
+    .pin-error { color: var(--live-bright); font-size: 11px; min-height: 18px; margin-bottom: 10px; }
+
+    /* Fullscreen Overlay */
+    #overlay {
+      position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px; z-index: 9999; user-select: none; cursor: pointer; overflow: hidden; background: #050403;
+    }
+    #overlay.open { display: flex; }
+    #overlay.ringing { background: radial-gradient(circle at 50% 45%, #1d150b 0%, #0a0806 62%, #030202 100%); color: var(--bone); }
+    #overlay.scanning { background: radial-gradient(circle at 50% 45%, #16130f 0%, #080706 72%); color: var(--amber-bright); }
+    #overlay.blackout { background: #000 !important; }
+    #overlay.blackout .ov-content, #overlay.blackout #noiseLayer { opacity: 0 !important; }
+    #overlay.live { background: radial-gradient(circle at 50% 42%, #3a1111 0%, #170909 54%, #060404 100%); color: #fff2f2; }
+    #overlay.blank { background: radial-gradient(circle at 50% 42%, #13283d 0%, #0d131a 56%, #050709 100%); color: #e2effc; }
+    #overlay.shot-flash-live { background: #fff5e6 !important; color: #7f1111 !important; }
+    #overlay.shot-flash-blank { background: #1a3759 !important; color: #c2e0ff !important; }
+    #overlay.heavy-glitch { background: #040303; animation: heavyShake 0.06s steps(2) infinite; }
+    @keyframes heavyShake { 0%{transform:translate(calc(-6px*var(--fx)),calc(4px*var(--fx)))} 50%{transform:translate(calc(6px*var(--fx)),calc(-5px*var(--fx)))} 100%{transform:translate(0,0)} }
+    #noiseLayer { position: absolute; inset: -16px; pointer-events: none; opacity: 0; background-image: repeating-linear-gradient(0deg, rgba(255,255,255,0.09) 0 2px, rgba(0,0,0,0.34) 2px 4px); z-index: 1; }
+    #overlay.ringing #noiseLayer { opacity: calc(0.24 * var(--fx)); animation: staticShift 0.2s steps(2) infinite; }
+    #overlay.scanning #noiseLayer { opacity: calc(0.75 * var(--fx)); animation: staticShift 0.07s steps(2) infinite; }
+    #overlay.heavy-glitch #noiseLayer { opacity: calc(0.95 * var(--fx)); background-image: repeating-linear-gradient(0deg, rgba(255,255,255,0.3) 0 2px, rgba(0,0,0,0.88) 2px 4px), repeating-linear-gradient(90deg, rgba(255,30,60,0.28) 0 3px, rgba(40,210,255,0.24) 3px 6px, rgba(0,0,0,0.65) 6px 10px); animation: staticShift 0.04s steps(3) infinite; }
+    #overlay.live #noiseLayer, #overlay.blank #noiseLayer { opacity: calc(0.35 * var(--fx)); animation: staticShift 0.14s steps(2) infinite; }
+    @keyframes staticShift { 0%{transform:translate(0,0)} 50%{transform:translate(8px,-6px)} 100%{transform:translate(-5px,4px)} }
+
+    .ov-content { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; }
+    .phone-stage { display: none; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .phone-disc { width: 92px; height: 92px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #2b2113, #110d08); border: 2px solid var(--amber-bright); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 28px rgba(217,138,43,0.38); }
+    .phone-disc svg { width: 46px; height: 46px; color: var(--amber-bright); animation: phoneVibrate 0.14s linear infinite; }
+    @keyframes phoneVibrate { 0%{transform:rotate(-7deg)} 50%{transform:rotate(7deg)} 100%{transform:rotate(-7deg)} }
+
+    .pressure-wrap { display: none; flex-direction: column; gap: 10px; width: min(310px, 82vw); margin-bottom: 14px; }
+    .pressure-wave { width: 100%; height: 44px; display: flex; align-items: center; gap: 4px; padding: 6px; background: rgba(10,9,8,0.8); border: 1px solid rgba(217,138,43,0.35); }
+    .pressure-wave span { flex: 1; background: var(--amber-bright); animation: waveBar 0.22s ease-in-out infinite alternate; }
+    .pressure-wave span:nth-child(2n) { background: var(--live-bright); animation-duration: 0.16s; }
+    @keyframes waveBar { from{height:14%} to{height:96%} }
+    .pressure-bar-bg { width: 100%; height: 12px; background: #0b0908; border: 1px solid rgba(164,144,118,0.35); padding: 2px; }
+    .pressure-bar-fill { height: 100%; width: 6%; background: linear-gradient(90deg, #5c9e5f, #f5b34b, #ff4a4a); animation: pressureSpike var(--scan-dur, 1.3s) ease-in forwards; }
+    @keyframes pressureSpike { 0%{width:6%} 50%{width:58%} 100%{width:100%} }
+
+    .xray-box { display: none; position: relative; width: min(290px, 82vw); height: 108px; border: 1px solid rgba(103,174,240,0.55); background: #030b14; overflow: hidden; margin-bottom: 14px; align-items: center; justify-content: center; }
+    .xray-shell { width: 160px; height: 50px; border: 2px dashed rgba(155,212,255,0.65); display: flex; align-items: center; justify-content: center; font-family: var(--font-crt); font-size: 18px; letter-spacing: 5px; color: #c2e5ff; }
+    .xray-line { position: absolute; top: 0; bottom: 0; width: 4px; background: #7ad0ff; box-shadow: 0 0 18px #38bdf8; animation: xrayScan 0.72s linear infinite alternate; }
+    @keyframes xrayScan { 0%{left:4%} 100%{left:94%} }
+
+    .telemetry-box { display: none; width: min(300px, 84vw); padding: 12px 14px; border: 1px solid rgba(245,179,75,0.5); background: rgba(8,7,6,0.92); font-family: var(--font-crt); text-align: left; margin-bottom: 14px; color: var(--amber-bright); font-size: 13px; line-height: 1.6; }
+
+    .ov-kicker { font-family: var(--font-crt); font-size: 12px; letter-spacing: 3px; text-transform: uppercase; opacity: 0.88; margin-bottom: 8px; }
+    .ov-code { font-family: var(--font-crt); font-size: clamp(28px, 8vw, 52px); letter-spacing: 7px; margin-bottom: 10px; color: var(--amber-bright); }
+    .ov-type { font-family: var(--font-display); font-size: clamp(46px, 14vw, 120px); font-weight: 700; letter-spacing: 5px; line-height: 1.16; text-transform: uppercase; }
+    #overlay.live .ov-type { color: #ff4a4a; text-shadow: 0 0 36px rgba(196,35,35,0.65); }
+    #overlay.blank .ov-type { color: #7cc0ff; text-shadow: 0 0 32px rgba(44,109,168,0.6); }
+    .ov-type .gl-char { display: inline-block; color: var(--bone); text-shadow: -4px 0 var(--live-bright), 4px 0 var(--blank-bright); }
+    .ov-slot { margin-top: 22px; font-family: var(--font-crt); font-size: clamp(14px, 4vw, 22px); letter-spacing: 2px; text-transform: uppercase; }
+    .ejected-shell { position: fixed; top: 44%; right: 12%; width: 32px; height: 72px; z-index: 4; pointer-events: none; display: none; }
+    .ejected-shell.fly { display: block; animation: shellEjectFly 0.85s cubic-bezier(0.2,0.7,0.3,1) forwards; }
+    @keyframes shellEjectFly { 0%{transform:translate(-18vw,0) rotate(0);opacity:0} 15%{opacity:1} 100%{transform:translate(18vw,38vh) rotate(560deg);opacity:0} }
+    .ov-actions { margin-top: 24px; display: none; gap: 10px; position: relative; z-index: 5; }
+    #overlay.live .ov-actions, #overlay.blank .ov-actions { display: flex; }
+    .ov-btn { background: rgba(12,10,8,0.78); border: 1px solid rgba(232,222,203,0.4); color: var(--bone); border-radius: 3px; padding: 11px 18px; font-family: var(--font-mono); font-size: 12px; font-weight: 700; text-transform: uppercase; cursor: pointer; }
+    .ov-hint { position: absolute; bottom: 20px; font-size: 10px; letter-spacing: 1.6px; text-transform: uppercase; color: rgba(232,222,203,0.52); z-index: 4; }
+    .footer-mark { text-align: center; font-size: 10px; letter-spacing: 1.5px; color: var(--ash-dim); text-transform: uppercase; }
+  </style>
+</head>
+<body>
+  <div class="crt-grain"></div>
+  <div class="crt-scanlines"></div>
+  <div class="crt-vignette"></div>
+  <div class="crt-flicker"></div>
+  <div class="crt-sweep"></div>
+
+  <main class="app">
+    <!-- Header -->
+    <header class="panel rivets chassis-header">
+      <span class="rivet-b l"></span><span class="rivet-b r"></span>
+      <div class="brand-block">
+        <span class="pilot-lamp" id="pilotLamp"></span>
+        <div>
+          <h1 class="brand-title">DEALER CHAMBER</h1>
+          <div class="brand-sub" id="modeSub">P2P / Мережевий стіл на 4 гравці</div>
+        </div>
+      </div>
+      <div class="header-tools">
+        <button class="hw-icon-btn" id="fullscreenBtn" type="button" title="На весь екран">⛶</button>
+        <button class="hw-icon-btn" id="fxToggleBtn" type="button" title="Ефекти та звук">⚙ FX</button>
+        <button class="hw-icon-btn active" id="soundToggleBtn" type="button" title="Звук">🔊</button>
+        <button class="hw-icon-btn" id="leaveRoomBtn" type="button" style="display:none;">Вийти</button>
+      </div>
+    </header>
+
+    <!-- Calibration Drawer -->
+    <section class="panel rivets calibration-drawer" id="calibrationDrawer">
+      <span class="rivet-b l"></span><span class="rivet-b r"></span>
+      <div class="plate-head">
+        <span class="plate-label">Калібрування CRT і звуку</span>
+        <button class="toggle-link" id="closeFxBtn" type="button">Закрити</button>
+      </div>
+      <div class="cal-grid">
+        <div class="slider-box">
+          <div class="slider-top"><span>Гучність звуку</span><span class="slider-val" id="volVal">100%</span></div>
+          <input class="hw-slider" id="volSlider" type="range" min="0" max="150" step="5" value="100" />
+        </div>
+        <div class="slider-box">
+          <div class="slider-top"><span>Інтенсивність FX</span><span class="slider-val" id="fxVal">100%</span></div>
+          <input class="hw-slider" id="fxSlider" type="range" min="0" max="150" step="5" value="100" />
+        </div>
+      </div>
+      <div class="cal-sublabel">Затримка перед розкриттям</div>
+      <div class="chip-row" id="delayRow">
+        <button class="hw-chip" data-delay="fast" type="button">Швидко (0.8с)</button>
+        <button class="hw-chip active" data-delay="normal" type="button">Норма (1.5с)</button>
+        <button class="hw-chip" data-delay="tense" type="button">Напруга (2.4с)</button>
+      </div>
+      <div class="cal-sublabel">Візуал сканера</div>
+      <div class="chip-row" id="scannerRow">
+        <button class="hw-chip active" data-shot-mode="pressure" type="button">Осцилограф</button>
+        <button class="hw-chip" data-shot-mode="xray" type="button">Рентген</button>
+        <button class="hw-chip" data-shot-mode="telemetry" type="button">Телеметрія</button>
+        <button class="hw-chip" data-shot-mode="random" type="button">Мікс</button>
+      </div>
+    </section>
+
+    <!-- Lobby Panel -->
+    <section class="panel rivets" id="lobbyPanel">
+      <span class="rivet-b l"></span><span class="rivet-b r"></span>
+      <div class="plate-head">
+        <span class="plate-label">Підключення до столу (4 місця)</span>
+        <span class="stencil-badge">БЕЗ СЕРВЕРА</span>
+      </div>
+
+      <div class="transport-row" id="transportRow">
+        <button class="hw-chip active" data-transport="hybrid" type="button">Онлайн WebRTC + Вкладки</button>
+        <button class="hw-chip" data-transport="local" type="button">Тільки локальні вкладки</button>
+      </div>
+
+      <div class="lobby-grid">
+        <div class="field-box">
+          <label class="field-lbl" for="roomCodeInput">Код кімнати (4 символи)</label>
+          <input class="hw-input" id="roomCodeInput" maxlength="6" placeholder="7402" autocomplete="off" />
+        </div>
+        <div class="field-box">
+          <label class="field-lbl" for="nickInput">Твоє ім'я</label>
+          <input class="hw-input" id="nickInput" maxlength="16" placeholder="ГРАВЕЦЬ" autocomplete="off" />
+        </div>
+      </div>
+
+      <div class="field-lbl">Обери свою роль</div>
+      <div class="role-grid" id="roleGrid">
+        <button class="role-chip dealer-role active" data-role="dealer" type="button">
+          <span>Дилер</span><span class="r-sub">Хост • Стріляє</span>
+        </button>
+        <button class="role-chip" data-role="p1" type="button">
+          <span>Гравець 1</span><span class="r-sub">Слот #1</span>
+        </button>
+        <button class="role-chip" data-role="p2" type="button">
+          <span>Гравець 2</span><span class="r-sub">Слот #2</span>
+        </button>
+        <button class="role-chip" data-role="p3" type="button">
+          <span>Гравець 3</span><span class="r-sub">Слот #3</span>
+        </button>
+      </div>
+
+      <button class="btn btn-primary" id="enterRoomBtn" type="button">Увійти в кімнату</button>
+
+      <div class="hint-box">
+        <strong>Як грати вчотирьох:</strong> Дилер відкриває кімнату з кодом, а 3 гравці вводять той самий код на своїх телефонах/браузерах (через WebRTC P2P) або в сусідніх вкладках цього ж браузера (миттєвий режим без інтернету).<br />
+        <strong>Правила синхрону:</strong> Постріли робить <strong>тільки Дилер</strong>. Щоб побачити патрон, гравець надсилає запит і отримує дозвіл від Дилера!
+      </div>
+    </section>
+
+    <!-- Active Room Game UI -->
+    <section class="panel rivets" id="roomPanel" style="display: none;">
+      <span class="rivet-b l"></span><span class="rivet-b r"></span>
+      <div class="room-strip">
+        <div>
+          <span style="color:var(--ash);">КІМНАТА:</span>
+          <span class="room-code-tag" id="activeRoomCode">----</span>
+        </div>
+        <span class="stencil-badge ok" id="connBadge">LOCAL SYNC</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="btn" id="copyInviteBtn" type="button" style="padding:5px 9px; font-size:10px;">Копіювати лінк</button>
+          <button class="btn" id="dealerLockBtn" type="button" style="padding:5px 9px; font-size:10px; display:none;">🔓 Дилер</button>
+        </div>
+      </div>
+
+      <!-- 4 Seats Bar -->
+      <div class="seats-bar" id="seatsBar"></div>
+
+      <!-- Incoming Permission Banner (for Players) -->
+      <div class="perm-banner" id="permBanner">
+        <div class="perm-title">📞 Дозвіл від дилера!</div>
+        <div class="perm-desc" id="permDesc">Дилер передав тобі слухавку для перевірки патрона.</div>
+        <button class="btn btn-amber" id="acceptPeekBtn" type="button" style="width:100%; padding:13px; font-size:13px;">Підняти трубку (подивитися патрон)</button>
+      </div>
+
+      <!-- Dealer Request Queue -->
+      <div id="reqQueueWrap" style="display:none;">
+        <div class="plate-head" style="margin-bottom:8px;">
+          <span class="plate-label">Запити гравців на перегляд</span>
+          <span class="stencil-badge" id="reqCountBadge">0</span>
+        </div>
+        <div class="req-queue" id="reqQueue"></div>
+      </div>
+
+      <!-- Breach Chamber -->
+      <div class="plate-head">
+        <span class="plate-label">Синхронний патронник</span>
+        <span class="stencil-badge" id="roundBadge">РАУНД #1</span>
+      </div>
+      <div class="breach-window">
+        <div class="shell-rack" id="shellRack"></div>
+        <div class="breach-caption">
+          <span id="breachHint">У стволі: <strong>#1</strong></span>
+          <span id="breachKeyState">РЕЖИМ: ОЧІКУВАННЯ</span>
+        </div>
+      </div>
+
+      <div class="metrics-strip">
+        <div class="lcd-cell"><span class="lcd-lbl">Активні</span><span class="lcd-val amber" id="metricActive">6/6</span></div>
+        <div class="lcd-cell"><span class="lcd-lbl">Перевірено</span><span class="lcd-val" id="metricChecked">0</span></div>
+        <div class="lcd-cell"><span class="lcd-lbl">Відстріляно</span><span class="lcd-val" id="metricSpent">0</span></div>
+      </div>
+
+      <!-- Dealer Action Deck -->
+      <div id="dealerFireArea" style="display:none;">
+        <div class="field-lbl" style="margin-bottom:6px;">Ціль пострілу (тільки дилер)</div>
+        <div class="target-row" id="targetRow">
+          <button class="hw-chip fire-chip active" data-target="table" type="button">Загальний</button>
+          <button class="hw-chip fire-chip" data-target="dealer" type="button">У себе (Дилер)</button>
+          <button class="hw-chip fire-chip" data-target="p1" type="button">Гравець 1</button>
+          <button class="hw-chip fire-chip" data-target="p2" type="button">Гравець 2</button>
+          <button class="hw-chip fire-chip" data-target="p3" type="button">Гравець 3</button>
+        </div>
+        <div class="trigger-deck">
+          <button class="trigger-btn trigger-phone" id="dealerRandomPickBtn" type="button">
+            <span>Перевірити самому</span>
+            <span class="trigger-sub">Рандомний патрон</span>
+          </button>
+          <button class="trigger-btn trigger-fire" id="dealerShootBtn" type="button">
+            <span id="fireBtnTitle">Постріл</span>
+            <span class="trigger-sub" id="fireBtnSub">Наступний патрон #1</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Player Action Deck -->
+      <div id="playerActionArea" style="display:none;">
+        <div class="field-lbl" style="margin-bottom:6px;">Вибір патрона для запиту</div>
+        <div class="target-row" id="playerPickShellRow"></div>
+        <div class="trigger-deck">
+          <button class="trigger-btn trigger-phone" id="playerRequestBtn" type="button">
+            <span id="reqBtnTitle">Запитати дозвіл</span>
+            <span class="trigger-sub" id="reqBtnSub">На перегляд патрона</span>
+          </button>
+          <div class="player-locked-fire">
+            <strong>Стрільба заблокована</strong>
+            <span>Постріли робить тільки Дилер. Усі постріли синхронізуються на твій екран.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Event Log -->
+      <div class="cal-sublabel" style="margin-top:14px; margin-bottom:5px;">Журнал подій столу</div>
+      <div class="log-box" id="eventLog"></div>
+    </section>
+
+    <!-- Dealer Management Console (v6.10 features + Grant controls) -->
+    <section class="panel rivets" id="dealerPanel" style="display:none;">
+      <span class="rivet-b l"></span><span class="rivet-b r"></span>
+      <div class="plate-head">
+        <span class="plate-label">Пульт дилера (PIN-захист)</span>
+        <span class="stencil-badge" id="dealerRemainingBadge">ЗАЛИШИЛОСЬ 6</span>
+      </div>
+
+      <div class="stepper-group">
+        <div class="stepper-box">
+          <div class="stepper-lbl">Магазин (2–9)</div>
+          <div class="stepper">
+            <button class="btn" id="minusShells" type="button">−</button>
+            <div class="stepper-num" id="totalCount">6</div>
+            <button class="btn" id="plusShells" type="button">+</button>
+          </div>
+        </div>
+        <div class="stepper-box">
+          <div class="stepper-lbl">Бойових</div>
+          <div class="stepper">
+            <button class="btn" id="minusLive" type="button">−</button>
+            <div class="stepper-num" id="liveCount">3</div>
+            <button class="btn" id="plusLive" type="button">+</button>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="loadBtn" type="button">Зарядити новий магазин (синхронно всім)</button>
+
+      <div class="summary-bar">
+        <div class="stat-plate live"><span>Бойові (залиш.)</span><strong id="statLive">3</strong></div>
+        <div class="stat-plate blank"><span>Холості (залиш.)</span><strong id="statBlank">3</strong></div>
+      </div>
+
+      <div class="cal-sublabel" style="margin-top:12px;">Швидко дати дозвіл на випадковий патрон (приватно)</div>
+      <div class="chip-row">
+        <button class="btn btn-amber" data-quick-grant="p1" type="button" style="flex:1;">→ Г1</button>
+        <button class="btn btn-amber" data-quick-grant="p2" type="button" style="flex:1;">→ Г2</button>
+        <button class="btn btn-amber" data-quick-grant="p3" type="button" style="flex:1;">→ Г3</button>
+      </div>
+
+      <div class="chamber-grid" id="chamberGrid"></div>
+
+      <div class="dealer-note">
+        <span id="progressText">Відстріляно: 0 / 6</span>
+        <button class="toggle-link" id="toggleRevealBtn" type="button">Сховати ключ</button>
+      </div>
+
+      <div class="dealer-actions-grid">
+        <button class="btn btn-danger-outline" id="restoreSpentBtn" type="button">Повернути всі відстріляні</button>
+        <button class="btn btn-ghost" id="reshuffleOrderBtn" type="button">Перемішати порядок</button>
+        <button class="btn btn-danger-outline" id="resetRoundBtn" type="button">Скинути раунд</button>
+        <button class="btn btn-ghost" id="lockDealerBtn" type="button">Заблокувати</button>
+      </div>
+    </section>
+
+    <section class="panel rivets" id="lockedCard" style="display:none;">
+      <span class="rivet-b l"></span><span class="rivet-b r"></span>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:11px; color:var(--ash);">
+        <span>Панель керування магазином прихована PIN-кодом (1407).</span>
+        <button class="btn btn-amber" id="openPinBtn" type="button">Ввести PIN</button>
+      </div>
+    </section>
+
+    <div class="footer-mark">DEALER CHAMBER // V7.0 P2P &amp; MULTI-TAB EDITION</div>
+  </main>
+
+  <!-- PIN Modal -->
+  <div class="modal-backdrop" id="pinModal">
+    <div class="modal-card">
+      <div style="font-family:var(--font-display); font-size:20px; letter-spacing:2px; color:var(--amber-bright);">ДОСТУП ДИЛЕРА</div>
+      <input class="pin-input" id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" />
+      <div class="pin-error" id="pinError"></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button class="btn btn-primary" id="pinSubmitBtn" type="button">Відкрити</button>
+        <button class="btn btn-ghost" id="pinCancelBtn" type="button">Скасувати</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Overlay -->
+  <div id="overlay" role="dialog" aria-modal="true">
+    <div id="noiseLayer"></div>
+    <div class="ejected-shell" id="ejectedShell"></div>
+    <div class="ov-content">
+      <div class="phone-stage" id="phoneStage">
+        <div class="phone-disc">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+          </svg>
+        </div>
+      </div>
+      <div class="pressure-wrap" id="pressureIcon">
+        <div class="pressure-wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="pressure-bar-bg"><div class="pressure-bar-fill" id="pressureFill"></div></div>
+      </div>
+      <div class="xray-box" id="xrayIcon"><div class="xray-shell" id="xrayCodeText">-----</div><div class="xray-line"></div></div>
+      <div class="telemetry-box" id="telemetryIcon"><div id="telLine1">CHAMBER // LOCKED</div><div id="telLine2">SEAL: CHECK</div><div id="telLine3">PRESSURE: --%</div></div>
+      <div class="ov-kicker" id="ovKicker">ВХІДНИЙ ВИКЛИК</div>
+      <div class="ov-code" id="ovCode">00000</div>
+      <div class="ov-type" id="ovType">---</div>
+      <div class="ov-slot" id="ovSlot"></div>
+    </div>
+    <div class="ov-actions">
+      <button class="ov-btn" id="ovClose" type="button">Закрити</button>
+    </div>
+    <div class="ov-hint">Натисни по екрану, щоб повернутися</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const DEALER_PIN = '1407';
+      const PEER_PREFIX = 'dealer-chamber-mk7-';
+      const GLITCH_CHARS = '▓▒░█#%@!?';
+      const DELAY_MAP = {
+        fast:   { ring: 850,  scan: 800,  beat: 80,  shotGlitch: 560 },
+        normal: { ring: 1350, scan: 1450, beat: 140, shotGlitch: 900 },
+        tense:  { ring: 1950, scan: 2250, beat: 240, shotGlitch: 1350 }
+      };
+      const ROLE_LABELS = { dealer: 'Дилер', p1: 'Гравець 1', p2: 'Гравець 2', p3: 'Гравець 3' };
+      const TARGET_LABELS = { table: 'Загальний', dealer: 'У Дилера', p1: 'Гравець 1', p2: 'Гравець 2', p3: 'Гравець 3' };
+
+      const usedCodes = new Set();
+      let selectedRole = 'dealer';
+      let transportMode = 'hybrid'; // 'hybrid' | 'local'
+      let myRole = null;
+      let myNick = '';
+      let roomCode = '';
+      let myPeerId = Math.random().toString(36).slice(2, 10);
+
+      // Networking handles
+      let bc = null;
+      let peer = null;
+      let hostConn = null;        // For players -> dealer WebRTC conn
+      let playerConns = {};       // For dealer -> role -> conn
+      let webrtcReady = false;
+      let webrtcStatusText = 'LOCAL SYNC';
+
+      // Preferences
+      let prefs = { soundEnabled: true, volume: 100, fxIntensity: 100, delayMode: 'normal', shotMode: 'pressure' };
+
+      // Dealer-only authoritative state
+      let dealerState = {
+        round: 1, total: 6, live: 3, revealDealer: true, dealerUnlocked: true,
+        shells: [], // { order, code, type: 'live'|'blank', checked, spent }
+        requests: [], // { id, fromRole, fromNick, shellOrder: number|null, ts }
+        selectedTarget: 'table',
+        seats: {
+          dealer: { name: 'Дилер', online: false, lastSeen: 0 },
+          p1: { name: 'Гравець 1', online: false, lastSeen: 0 },
+          p2: { name: 'Гравець 2', online: false, lastSeen: 0 },
+          p3: { name: 'Гравець 3', online: false, lastSeen: 0 }
+        },
+        log: []
+      };
+
+      // Shared public view state (used by both player & renderer)
+      let publicState = {
+        round: 1, total: 6,
+        shells: [], // type is masked as null unless spent
+        seats: {
+          dealer: { name: 'Дилер', online: false },
+          p1: { name: 'Гравець 1', online: false },
+          p2: { name: 'Гравець 2', online: false },
+          p3: { name: 'Гравець 3', online: false }
+        },
+        pendingRoles: [],
+        log: []
+      };
+
+      // Player-local UI state
+      let playerSelectedShellOrder = null; // null = random
+      let playerPendingGrant = null; // { shellOrder, code, type, round, fromDealer }
+      let playerRequestPending = false;
+      let loadingAnimActive = false;
+      let resetConfirmPending = false;
+
+      // Audio & overlay
+      let audioCtx = null, activeNodes = [], timers = [], typeTimer = null, charGlitchTimer = null, telemetryTimer = null;
+
+      /* ---------- Utilities ---------- */
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        window.clearTimeout(toast._t);
+        toast._t = window.setTimeout(() => el.classList.remove('show'), 2900);
+      }
+      function rand5() {
+        if (usedCodes.size >= 90000) usedCodes.clear();
+        let c; do { c = String(Math.floor(Math.random() * 90000) + 10000); } while (usedCodes.has(c));
+        usedCodes.add(c); return c;
+      }
+      function shuffleArray(a) {
+        const c = a.slice();
+        for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
+        return c;
+      }
+      function timeStr() {
+        const d = new Date();
+        return d.toTimeString().slice(0, 8);
+      }
+      function shellSvg(kind) {
+        let topCol = '#2a2621', topHi = '#474038', brassHi = '#cfa55c', brassLo = '#7a5926', label = '?';
+        const isSpent = kind.startsWith('spent');
+        if (kind === 'live' || kind === 'spent-live') { topCol = isSpent ? '#5a2222' : '#b82121'; topHi = isSpent ? '#7a3535' : '#ef4747'; label = isSpent ? '×' : 'Б'; }
+        else if (kind === 'blank' || kind === 'spent-blank') { topCol = isSpent ? '#263a4f' : '#2665a0'; topHi = isSpent ? '#3e5975' : '#63b0f5'; label = isSpent ? '×' : 'Х'; }
+        else if (isSpent) { topCol = '#2e2923'; topHi = '#423a32'; label = '×'; }
+        if (isSpent) { brassHi = '#876d44'; brassLo = '#45351f'; }
+        const id = 'g' + Math.random().toString(36).slice(2, 7);
+        return `<svg viewBox="0 0 36 80" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${topCol}"/><stop offset="32%" stop-color="${topHi}"/><stop offset="100%" stop-color="#0d0b09"/></linearGradient><linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${brassLo}"/><stop offset="38%" stop-color="${brassHi}"/><stop offset="100%" stop-color="#2c2112"/></linearGradient></defs><rect x="6" y="${isSpent ? 10 : 5}" width="24" height="${isSpent ? 46 : 51}" rx="2" fill="url(#${id}b)" stroke="#15120f" stroke-width="1.2"/><rect x="5" y="55" width="26" height="19" rx="1.5" fill="url(#${id}m)" stroke="#1b140b"/><rect x="3.5" y="72" width="29" height="5" rx="1.5" fill="url(#${id}m)"/><text x="18" y="39" text-anchor="middle" fill="${isSpent ? 'rgba(232,222,203,0.45)' : '#fff8ec'}" font-family="monospace" font-size="15" font-weight="bold">${label}</text></svg>`;
+      }
+
+      /* ---------- Web Audio Engine ---------- */
+      function getVol() { return Math.max(0, Math.min(1.5, prefs.volume / 100)); }
+      function getAudioContext() {
+        if (!prefs.soundEnabled || getVol() <= 0) return null;
+        try {
+          if (!audioCtx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; audioCtx = new C(); }
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          return audioCtx;
+        } catch (_) { return null; }
+      }
+      function trackNode(n) { activeNodes.push(n); return n; }
+      function stopOverlayAudio() { activeNodes.forEach(n => { try{n.stop();}catch(_){} try{n.disconnect();}catch(_){} }); activeNodes = []; }
+      function noiseBuf(ctx, sec, amp) {
+        const len = Math.max(1, Math.floor(ctx.sampleRate * sec));
+        const b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * amp;
+        return b;
+      }
+      function playClick(variant = 'normal') {
+        const ctx = getAudioContext(); if (!ctx) return; const v = getVol(), t = ctx.currentTime;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        if (variant === 'buzz') { o.type = 'sawtooth'; o.frequency.setValueAtTime(160, t); o.frequency.setValueAtTime(220, t + 0.08); g.gain.setValueAtTime(0.14 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.24); }
+        else if (variant === 'grant') { o.type = 'triangle'; o.frequency.setValueAtTime(660, t); o.frequency.setValueAtTime(880, t + 0.08); g.gain.setValueAtTime(0.16 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22); }
+        else if (variant === 'error') { o.type = 'sawtooth'; o.frequency.setValueAtTime(140, t); g.gain.setValueAtTime(0.16 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2); }
+        else { o.type = 'square'; o.frequency.setValueAtTime(920, t); o.frequency.exponentialRampToValueAtTime(240, t + 0.025); g.gain.setValueAtTime(0.07 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.035); }
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.25);
+      }
+      function playShellInsert(delay = 0) {
+        const ctx = getAudioContext(); if (!ctx) return; const v = getVol(), t = ctx.currentTime + delay;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(75, t + 0.07);
+        g.gain.setValueAtTime(0.22 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.085);
+      }
+      function playPumpRack(delay = 0) {
+        const ctx = getAudioContext(); if (!ctx) return; const v = getVol(), base = ctx.currentTime + delay;
+        [0, 0.16].forEach((off, i) => {
+          const t = base + off, n = ctx.createBufferSource(); n.buffer = noiseBuf(ctx, 0.09, 0.65);
+          const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = i === 0 ? 1150 : 1650; bp.Q.value = 3;
+          const g = ctx.createGain(); g.gain.setValueAtTime(0.3 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+          n.connect(bp); bp.connect(g); g.connect(ctx.destination); n.start(t); n.stop(t + 0.095);
+        });
+      }
+      function playMechanicalEject() {
+        const ctx = getAudioContext(); if (!ctx) return; const v = getVol(), now = ctx.currentTime;
+        [0, 0.17, 0.3].forEach((off, i) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(1550 - i * 180, now + off);
+          g.gain.setValueAtTime((0.13 - i * 0.03) * v, now + off); g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.07);
+          o.connect(g); g.connect(ctx.destination); o.start(now + off); o.stop(now + off + 0.075);
+        });
+      }
+      function playPhoneRing(sec) {
+        const ctx = getAudioContext(); if (!ctx) return; const v = getVol(), now = ctx.currentTime;
+        const pulses = Math.max(1, Math.floor(sec / 0.48));
+        for (let i = 0; i < pulses; i++) {
+          const t = now + i * 0.48;
+          const o1 = trackNode(ctx.createOscillator()), o2 = trackNode(ctx.createOscillator()), g = trackNode(ctx.createGain());
+          o1.type = 'sine'; o2.type = 'triangle'; o1.frequency.value = 440; o2.frequency.value = 480;
+          g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.14 * v, t + 0.025);
+          g.gain.setValueAtTime(0.13 * v, t + 0.3); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+          o1.connect(g); o2.connect(g); g.connect(ctx.destination);
+          o1.start(t); o2.start(t); o1.stop(t + 0.4); o2.stop(t + 0.4);
+        }
+      }
+      function playStaticNoise(sec, heavy = false) {
+        const ctx = getAudioContext(); if (!ctx) return; const v = getVol(), now = ctx.currentTime;
+        const src = trackNode(ctx.createBufferSource()); src.buffer = noiseBuf(ctx, sec, heavy ? 0.55 : 0.34);
+        const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = heavy ? 1200 : 1600;
+        const g = trackNode(ctx.createGain());
+        g.gain.setValueAtTime((heavy ? 0.38 : 0.26) * v, now); g.gain.exponentialRampToValueAtTime(0.001, now + sec);
+        src.connect(bp); bp.connect(g); g.connect(ctx.destination); src.start(now); src.stop(now + sec);
+      }
+      function playTypeTick() {
+        const ctx = getAudioContext(); if (!ctx) return; const v = getVol(), t = ctx.currentTime;
+        const o = trackNode(ctx.createOscillator()), g = trackNode(ctx.createGain());
+        o.type = 'square'; o.frequency.value = 880 + Math.random() * 240;
+        g.gain.setValueAtTime(0.045 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.025);
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.03);
+      }
+      function playResultTone(isLive, isShot = true) {
+        const ctx = getAudioContext(); if (!ctx) return; const v = getVol(), now = ctx.currentTime;
+        if (isLive) {
+          if (isShot) {
+            const b = trackNode(ctx.createBufferSource()); b.buffer = noiseBuf(ctx, 0.7, 0.92);
+            const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(2100, now); lp.frequency.exponentialRampToValueAtTime(140, now + 0.55);
+            const bg = ctx.createGain(); bg.gain.setValueAtTime(0.84 * v, now); bg.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+            b.connect(lp); lp.connect(bg); bg.connect(ctx.destination); b.start(now); b.stop(now + 0.7);
+          }
+          [55, 58.27, 82.41].forEach((f, idx) => {
+            const o = trackNode(ctx.createOscillator()), g = trackNode(ctx.createGain());
+            o.type = idx === 1 ? 'sawtooth' : 'triangle'; o.frequency.value = f;
+            g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.16 * v, now + 0.09); g.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+            o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 1.55);
+          });
+        } else {
+          const c = trackNode(ctx.createOscillator()), cg = trackNode(ctx.createGain());
+          c.type = 'square'; c.frequency.setValueAtTime(1400, now); c.frequency.exponentialRampToValueAtTime(260, now + 0.055);
+          cg.gain.setValueAtTime(0.3 * v, now); cg.gain.exponentialRampToValueAtTime(0.001, now + 0.068);
+          c.connect(cg); cg.connect(ctx.destination); c.start(now); c.stop(now + 0.072);
+          [220, 261.63, 246.94, 196].forEach((f, i) => {
+            const o = trackNode(ctx.createOscillator()), g = trackNode(ctx.createGain());
+            o.type = 'triangle'; o.frequency.value = f;
+            g.gain.setValueAtTime(0.001, now + 0.09 + i * 0.22); g.gain.linearRampToValueAtTime(0.13 * v, now + 0.12 + i * 0.22);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.36 + i * 0.22);
+            o.connect(g); g.connect(ctx.destination); o.start(now + 0.09 + i * 0.22); o.stop(now + 0.38 + i * 0.22);
+          });
+        }
+      }
+
+      /* ---------- FX ---------- */
+      function applyFxVars() {
+        const fx = Math.max(0, Math.min(1.5, prefs.fxIntensity / 100));
+        document.documentElement.style.setProperty('--fx', fx.toFixed(2));
+        document.body.classList.toggle('fx-off', fx <= 0.02);
+        document.getElementById('volVal').textContent = `${prefs.volume}%`;
+        document.getElementById('fxVal').textContent = `${prefs.fxIntensity}%`;
+        document.getElementById('volSlider').value = String(prefs.volume);
+        document.getElementById('fxSlider').value = String(prefs.fxIntensity);
+        document.querySelectorAll('#delayRow .hw-chip').forEach(b => b.classList.toggle('active', b.dataset.delay === prefs.delayMode));
+        document.querySelectorAll('#scannerRow .hw-chip').forEach(b => b.classList.toggle('active', b.dataset.shotMode === prefs.shotMode));
+      }
+
+      /* ---------- Dual Transport Layer (BroadcastChannel + WebRTC PeerJS) ---------- */
+      function loadPeerJsScript() {
+        return new Promise((resolve) => {
+          if (window.Peer) return resolve(true);
+          const s = document.createElement('script');
+          s.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+          s.async = true;
+          s.onload = () => resolve(Boolean(window.Peer));
+          s.onerror = () => resolve(false);
+          document.head.appendChild(s);
+          window.setTimeout(() => resolve(Boolean(window.Peer)), 5500);
+        });
+      }
+
+      function emitLocal(packet) {
+        if (!bc) return;
+        try { bc.postMessage(Object.assign({}, packet, { _sender: myPeerId, _room: roomCode })); } catch (_) {}
+      }
+      function sendToAllPlayers(packet) {
+        emitLocal(Object.assign({}, packet, { to: 'all' }));
+        Object.values(playerConns).forEach(conn => {
+          try { if (conn && conn.open) conn.send(packet); } catch (_) {}
+        });
+      }
+      function sendToPlayer(targetRole, packet) {
+        emitLocal(Object.assign({}, packet, { to: targetRole }));
+        const conn = playerConns[targetRole];
+        try { if (conn && conn.open) conn.send(packet); } catch (_) {}
+      }
+      function sendToDealer(packet) {
+        emitLocal(Object.assign({}, packet, { to: 'dealer' }));
+        try { if (hostConn && hostConn.open) hostConn.send(packet); } catch (_) {}
+      }
+
+      function buildPublicSnapshot() {
+        return {
+          round: dealerState.round,
+          total: dealerState.total,
+          shells: dealerState.shells.map(s => ({
+            order: s.order,
+            code: s.code,
+            checked: s.checked,
+            spent: s.spent,
+            type: s.spent ? s.type : null // NEVER leak active shell type!
+          })),
+          seats: {
+            dealer: { name: dealerState.seats.dealer.name, online: true },
+            p1: { name: dealerState.seats.p1.name, online: dealerState.seats.p1.online },
+            p2: { name: dealerState.seats.p2.name, online: dealerState.seats.p2.online },
+            p3: { name: dealerState.seats.p3.name, online: dealerState.seats.p3.online }
+          },
+          pendingRoles: dealerState.requests.map(r => r.fromRole),
+          log: dealerState.log.slice(-24)
+        };
+      }
+
+      function addLog(text, cls = '') {
+        if (myRole !== 'dealer') return;
+        dealerState.log.push({ text: `[${timeStr()}] ${text}`, cls });
+        if (dealerState.log.length > 40) dealerState.log.shift();
+      }
+
+      function syncRoomNow(withLoadAnim = false) {
+        if (myRole !== 'dealer') return;
+        publicState = buildPublicSnapshot();
+        sendToAllPlayers({ type: 'ROOM_SYNC', state: publicState, loadAnim: withLoadAnim });
+        renderGame();
+      }
+
+      /* ---------- Dealer Actions ---------- */
+      function initDealerMagazine(incrementRound, withAnim = true) {
+        if (incrementRound) dealerState.round += 1;
+        dealerState.live = Math.max(0, Math.min(dealerState.live, dealerState.total));
+        const types = [];
+        for (let i = 0; i < dealerState.live; i++) types.push('live');
+        for (let i = dealerState.live; i < dealerState.total; i++) types.push('blank');
+        dealerState.shells = shuffleArray(types).map((type, idx) => ({
+          order: idx + 1, code: rand5(), type, checked: false, spent: false
+        }));
+        dealerState.requests = [];
+        addLog(`Раунд #${dealerState.round}: заряджено ${dealerState.total} патр.`, 'l-amber');
+        if (withAnim) playLoadAnim();
+        syncRoomNow(withAnim);
+      }
+      function playLoadAnim() {
+        loadingAnimActive = true;
+        const count = myRole === 'dealer' ? dealerState.shells.length : publicState.shells.length;
+        for (let i = 0; i < count; i++) playShellInsert(i * 0.1);
+        playPumpRack(count * 0.1 + 0.08);
+        window.setTimeout(() => { loadingAnimActive = false; renderGame(); }, count * 100 + 420);
+      }
+      function dealerFireNext() {
+        const idx = dealerState.shells.findIndex(s => !s.spent);
+        if (idx === -1) return;
+        const shell = dealerState.shells[idx];
+        shell.spent = true;
+        shell.checked = true;
+        const target = dealerState.selectedTarget || 'table';
+        const targetName = target === 'dealer' ? dealerState.seats.dealer.name : (dealerState.seats[target]?.name || TARGET_LABELS[target]);
+        addLog(`ПОСТРІЛ #${shell.order} → ${targetName}: ${shell.type === 'live' ? 'БОЙОВИЙ' : 'ХОЛОСТИЙ'}`, shell.type === 'live' ? 'l-live' : 'l-blank');
+        const payload = {
+          type: 'SHOT_EVENT',
+          round: dealerState.round,
+          order: shell.order,
+          code: shell.code,
+          shellType: shell.type,
+          target,
+          targetName
+        };
+        sendToAllPlayers(payload);
+        syncRoomNow(false);
+        openShotOverlay(payload);
+      }
+      function grantPeekToPlayer(targetRole, shellOrder = null, isPublic = false, reqId = null) {
+        const available = dealerState.shells.filter(s => !s.spent);
+        if (available.length === 0) { toast('Усі патрони вже відстріляні!'); return; }
+        let shell = shellOrder ? dealerState.shells.find(s => s.order === shellOrder) : null;
+        if (!shell || shell.spent) {
+          const unchecked = available.filter(s => !s.checked);
+          const pool = unchecked.length ? unchecked : available;
+          shell = pool[Math.floor(Math.random() * pool.length)];
+        }
+        shell.checked = true;
+        if (reqId) dealerState.requests = dealerState.requests.filter(r => r.id !== reqId);
+        else dealerState.requests = dealerState.requests.filter(r => r.fromRole !== targetRole);
+
+        const seatName = dealerState.seats[targetRole]?.name || ROLE_LABELS[targetRole];
+        if (isPublic) {
+          addLog(`Дилер показав ВСІМ патрон #${shell.order} (${shell.code})`, 'l-amber');
+          const ev = { type: 'PUBLIC_REVEAL', round: dealerState.round, order: shell.order, code: shell.code, shellType: shell.type, forName: seatName };
+          sendToAllPlayers(ev);
+          syncRoomNow(false);
+          openCallOverlay(ev.round, ev.order, ev.code, ev.shellType, `ЗАГАЛЬНИЙ ПОКАЗ ДЛЯ ${seatName.toUpperCase()}`);
+        } else {
+          addLog(`Дилер дозволив ${seatName} перевірити патрон #${shell.order} (приватно)`, 'l-amber');
+          sendToPlayer(targetRole, {
+            type: 'PEEK_GRANTED',
+            round: dealerState.round,
+            order: shell.order,
+            code: shell.code,
+            shellType: shell.type
+          });
+          sendToAllPlayers({ type: 'NOTICE', text: `📞 Дилер передав слухавку гравцю ${seatName}` });
+          syncRoomNow(false);
+          toast(`Дозвіл надіслано: ${seatName} (#${shell.order})`);
+        }
+        playClick('grant');
+      }
+      function denyRequest(reqId) {
+        const req = dealerState.requests.find(r => r.id === reqId);
+        if (!req) return;
+        dealerState.requests = dealerState.requests.filter(r => r.id !== reqId);
+        sendToPlayer(req.fromRole, { type: 'PEEK_DENIED' });
+        addLog(`Дилер відхилив запит: ${req.fromNick}`);
+        playClick('error');
+        syncRoomNow(false);
+      }
+
+      /* ---------- Incoming Message Router ---------- */
+      function handleMessage(msg) {
+        if (!msg || !msg.type) return;
+        if (msg._sender === myPeerId) return;
+        if (msg._room && msg._room !== roomCode) return;
+        if (msg.to && msg.to !== 'all' && msg.to !== myRole) return;
+
+        if (myRole === 'dealer') {
+          if (msg.type === 'JOIN') {
+            if (dealerState.seats[msg.role]) {
+              dealerState.seats[msg.role].name = msg.nick || ROLE_LABELS[msg.role];
+              dealerState.seats[msg.role].online = true;
+              dealerState.seats[msg.role].lastSeen = Date.now();
+              addLog(`${dealerState.seats[msg.role].name} (${ROLE_LABELS[msg.role]}) підключився`, 'l-amber');
+              playClick('grant');
+              syncRoomNow(false);
+            }
+          } else if (msg.type === 'HEARTBEAT') {
+            if (dealerState.seats[msg.role]) {
+              dealerState.seats[msg.role].online = true;
+              dealerState.seats[msg.role].lastSeen = Date.now();
+              if (msg.nick) dealerState.seats[msg.role].name = msg.nick;
+              renderSeats();
+            }
+          } else if (msg.type === 'REQUEST_PEEK') {
+            const exists = dealerState.requests.some(r => r.fromRole === msg.role);
+            if (!exists) {
+              dealerState.requests.push({
+                id: Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                fromRole: msg.role,
+                fromNick: msg.nick || ROLE_LABELS[msg.role],
+                shellOrder: msg.shellOrder || null,
+                ts: Date.now()
+              });
+              addLog(`ЗАПИТ на перегляд від ${msg.nick || ROLE_LABELS[msg.role]}${msg.shellOrder ? ' (#' + msg.shellOrder + ')' : ' (рандом)'}`, 'l-amber');
+              playClick('buzz');
+              toast(`Запит від ${msg.nick || ROLE_LABELS[msg.role]}!`);
+              syncRoomNow(false);
+            }
+          }
+        } else {
+          // Player handlers
+          if (msg.type === 'ROOM_SYNC') {
+            publicState = msg.state;
+            playerRequestPending = (publicState.pendingRoles || []).includes(myRole);
+            if (msg.loadAnim) playLoadAnim();
+            renderGame();
+          } else if (msg.type === 'PEEK_GRANTED') {
+            playerRequestPending = false;
+            playerPendingGrant = msg;
+            playPhoneRing(0.95);
+            toast('Дилер надав дозвіл на перегляд патрона!');
+            renderGame();
+          } else if (msg.type === 'PEEK_DENIED') {
+            playerRequestPending = false;
+            playClick('error');
+            toast('Дилер відхилив запит на перегляд');
+            renderGame();
+          } else if (msg.type === 'SHOT_EVENT') {
+            openShotOverlay(msg);
+          } else if (msg.type === 'PUBLIC_REVEAL') {
+            openCallOverlay(msg.round, msg.order, msg.code, msg.shellType, `ЗАГАЛЬНИЙ ПОКАЗ ДЛЯ ${(msg.forName || '').toUpperCase()}`);
+          } else if (msg.type === 'NOTICE') {
+            toast(msg.text);
+          }
+        }
+      }
+
+      /* ---------- Connect / Leave Room ---------- */
+      async function enterRoom() {
+        roomCode = (document.getElementById('roomCodeInput').value.trim().toUpperCase() || String(Math.floor(1000 + Math.random() * 9000)));
+        myRole = selectedRole;
+        myNick = document.getElementById('nickInput').value.trim() || ROLE_LABELS[myRole];
+        document.getElementById('roomCodeInput').value = roomCode;
+        playClick('grant');
+
+        // 1. Always initialize instant BroadcastChannel (works offline across tabs)
+        if (bc) { try { bc.close(); } catch (_) {} }
+        if ('BroadcastChannel' in window) {
+          bc = new BroadcastChannel(`dealer_chamber_v7_${roomCode}`);
+          bc.onmessage = (e) => handleMessage(e.data);
+        }
+
+        // Update UI to room
+        document.getElementById('lobbyPanel').style.display = 'none';
+        document.getElementById('roomPanel').style.display = 'block';
+        document.getElementById('leaveRoomBtn').style.display = 'inline-flex';
+        document.getElementById('activeRoomCode').textContent = roomCode;
+        document.getElementById('pilotLamp').className = 'pilot-lamp ' + (myRole === 'dealer' ? 'dealer' : 'live-on');
+
+        if (myRole === 'dealer') {
+          dealerState.seats.dealer = { name: myNick, online: true, lastSeen: Date.now() };
+          dealerState.dealerUnlocked = true;
+          document.getElementById('dealerLockBtn').style.display = 'inline-flex';
+          document.getElementById('dealerFireArea').style.display = 'block';
+          document.getElementById('playerActionArea').style.display = 'none';
+          document.getElementById('modeSub').textContent = `ДИЛЕР (ХОСТ) • ${myNick}`;
+          initDealerMagazine(false, true);
+        } else {
+          document.getElementById('dealerLockBtn').style.display = 'none';
+          document.getElementById('dealerFireArea').style.display = 'none';
+          document.getElementById('playerActionArea').style.display = 'block';
+          document.getElementById('dealerPanel').style.display = 'none';
+          document.getElementById('lockedCard').style.display = 'none';
+          document.getElementById('modeSub').textContent = `${ROLE_LABELS[myRole].toUpperCase()} • ${myNick}`;
+          sendToDealer({ type: 'JOIN', role: myRole, nick: myNick });
+          renderGame();
+        }
+
+        // Heartbeat for presence
+        window.clearInterval(enterRoom._hb);
+        enterRoom._hb = window.setInterval(() => {
+          if (myRole === 'dealer') {
+            const now = Date.now();
+            ['p1', 'p2', 'p3'].forEach(r => {
+              if (dealerState.seats[r].online && now - dealerState.seats[r].lastSeen > 12000 && !playerConns[r]?.open) {
+                dealerState.seats[r].online = false;
+              }
+            });
+            renderSeats();
+          } else {
+            sendToDealer({ type: 'HEARTBEAT', role: myRole, nick: myNick });
+          }
+        }, 3500);
+
+        // 2. If hybrid mode, also establish WebRTC PeerJS connection for online play across devices
+        webrtcStatusText = transportMode === 'local' ? 'LOCAL TABS' : 'P2P...';
+        updateConnBadge();
+        if (transportMode === 'hybrid') {
+          const ok = await loadPeerJsScript();
+          if (!ok || !window.Peer) {
+            webrtcStatusText = 'LOCAL TABS';
+            updateConnBadge();
+            toast('PeerJS недоступний — активний режим локальних вкладок.');
+            return;
+          }
+          try {
+            if (myRole === 'dealer') {
+              peer = new window.Peer(PEER_PREFIX + roomCode);
+              peer.on('open', () => { webrtcReady = true; webrtcStatusText = 'P2P ONLINE'; updateConnBadge(); });
+              peer.on('connection', (conn) => {
+                conn.on('data', (data) => {
+                  if (data && data.role && ['p1', 'p2', 'p3'].includes(data.role)) {
+                    playerConns[data.role] = conn;
+                  }
+                  handleMessage(data);
+                });
+                conn.on('close', () => {
+                  Object.keys(playerConns).forEach(r => {
+                    if (playerConns[r] === conn) {
+                      delete playerConns[r];
+                      dealerState.seats[r].online = false;
+                      syncRoomNow(false);
+                    }
+                  });
+                });
+              });
+              peer.on('error', () => { webrtcStatusText = 'LOCAL TABS'; updateConnBadge(); });
+            } else {
+              peer = new window.Peer();
+              peer.on('open', () => {
+                hostConn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
+                hostConn.on('open', () => {
+                  webrtcReady = true; webrtcStatusText = 'P2P ONLINE'; updateConnBadge();
+                  sendToDealer({ type: 'JOIN', role: myRole, nick: myNick });
+                });
+                hostConn.on('data', (data) => handleMessage(data));
+                hostConn.on('close', () => { webrtcStatusText = 'LOCAL TABS'; updateConnBadge(); });
+                hostConn.on('error', () => { webrtcStatusText = 'LOCAL TABS'; updateConnBadge(); });
+              });
+              peer.on('error', () => { webrtcStatusText = 'LOCAL TABS'; updateConnBadge(); });
+            }
+          } catch (_) {
+            webrtcStatusText = 'LOCAL TABS'; updateConnBadge();
+          }
+        }
+      }
+      function updateConnBadge() {
+        const b = document.getElementById('connBadge');
+        b.textContent = webrtcStatusText;
+        b.classList.toggle('ok', webrtcStatusText === 'P2P ONLINE' || webrtcStatusText === 'LOCAL TABS');
+      }
+      function leaveRoom() {
+        playClick('normal');
+        window.clearInterval(enterRoom._hb);
+        if (bc) { try { bc.close(); } catch (_) {} bc = null; }
+        if (peer) { try { peer.destroy(); } catch (_) {} peer = null; }
+        playerConns = {}; hostConn = null; myRole = null; playerPendingGrant = null; playerRequestPending = false;
+        document.getElementById('lobbyPanel').style.display = 'block';
+        document.getElementById('roomPanel').style.display = 'none';
+        document.getElementById('dealerPanel').style.display = 'none';
+        document.getElementById('lockedCard').style.display = 'none';
+        document.getElementById('leaveRoomBtn').style.display = 'none';
+        document.getElementById('pilotLamp').className = 'pilot-lamp';
+        document.getElementById('modeSub').textContent = 'P2P / Мережевий стіл на 4 гравці';
+      }
+
+      /* ---------- Rendering ---------- */
+      function renderSeats() {
+        const seats = myRole === 'dealer' ? dealerState.seats : publicState.seats;
+        const reqRoles = myRole === 'dealer'
+          ? dealerState.requests.map(r => r.fromRole)
+          : (publicState.pendingRoles || []);
+        const bar = document.getElementById('seatsBar');
+        bar.innerHTML = '';
+        ['dealer', 'p1', 'p2', 'p3'].forEach(r => {
+          const s = seats[r] || { name: ROLE_LABELS[r], online: false };
+          const card = document.createElement('div');
+          const isMe = r === myRole;
+          const hasReq = reqRoles.includes(r);
+          card.className = 'seat-card' + (isMe ? ' me' : '') + (hasReq ? ' has-req' : '');
+          card.innerHTML = `
+            <div class="seat-top"><span>${ROLE_LABELS[r]}</span><span class="seat-dot ${s.online ? 'on' : ''}"></span></div>
+            <div class="seat-name">${s.name || ROLE_LABELS[r]}</div>
+            <div class="seat-status ${hasReq ? 'amber' : (r === 'dealer' ? 'live' : '')}">${hasReq ? 'ЗАПИТ НА ПЕРЕГЛЯД' : (r === 'dealer' ? 'СТРІЛЯЄ' : (s.online ? 'В МЕРЕЖІ' : 'ОЧІКУВАННЯ'))}</div>
+          `;
+          bar.appendChild(card);
+        });
+      }
+
+      function renderGame() {
+        applyFxVars();
+        if (!myRole) return;
+        const isDealer = myRole === 'dealer';
+        const src = isDealer ? dealerState : publicState;
+        const shells = src.shells || [];
+        const active = shells.filter(s => !s.spent);
+        const checkedCount = shells.filter(s => s.checked).length;
+        const spentCount = shells.filter(s => s.spent).length;
+        const nextActive = shells.find(s => !s.spent);
+        const showKey = isDealer && dealerState.dealerUnlocked && dealerState.revealDealer;
+
+        renderSeats();
+
+        // Sound btn
+        const sb = document.getElementById('soundToggleBtn');
+        sb.textContent = prefs.soundEnabled ? '🔊' : '🔇';
+        sb.classList.toggle('active', prefs.soundEnabled);
+
+        // Badge & metrics
+        const rb = document.getElementById('roundBadge');
+        rb.textContent = active.length === 0 ? `РАУНД #${src.round} • ПУСТО` : `РАУНД #${src.round}`;
+        rb.classList.toggle('empty', active.length === 0);
+        document.getElementById('metricActive').textContent = `${active.length}/${shells.length}`;
+        document.getElementById('metricChecked').textContent = String(checkedCount);
+        document.getElementById('metricSpent').textContent = String(spentCount);
+        document.getElementById('breachKeyState').textContent = isDealer
+          ? (showKey ? 'КЛЮЧ: ВІДКРИТО' : 'КЛЮЧ: СХОВАНО')
+          : 'КЛЮЧ: СХОВАНО ВІД ГРАВЦІВ';
+
+        // Breach rack
+        const rack = document.getElementById('shellRack');
+        rack.innerHTML = '';
+        shells.forEach((shell, idx) => {
+          const isNext = nextActive && nextActive.order === shell.order;
+          const slot = document.createElement('div');
+          slot.className = 'rack-slot' + (shell.spent ? ' spent' : '') + (isNext ? ' chambered' : '') + (loadingAnimActive ? ' loading-in' : '');
+          if (loadingAnimActive) slot.style.animationDelay = `${idx * 0.1}s`;
+          let kind = 'hidden';
+          if (shell.spent) kind = shell.type ? `spent-${shell.type}` : 'spent-hidden';
+          else if (showKey && shell.type) kind = shell.type;
+          slot.innerHTML = `${shellSvg(kind)}<span class="rack-idx">#${shell.order}</span>`;
+          rack.appendChild(slot);
+        });
+        document.getElementById('breachHint').innerHTML = nextActive
+          ? `У стволі: <strong>#${nextActive.order}${showKey ? ' • ' + nextActive.code : ''}</strong>`
+          : 'Усі патрони <strong>відстріляні</strong>';
+
+        // Event log
+        const logBox = document.getElementById('eventLog');
+        logBox.innerHTML = (src.log || []).slice(-12).reverse().map(entry => `<div class="${entry.cls || ''}">${entry.text}</div>`).join('') || '<div>Очікування дій столу...</div>';
+
+        if (isDealer) {
+          // Dealer lock state
+          document.getElementById('dealerLockBtn').textContent = dealerState.dealerUnlocked ? '🔓 Дилер' : '🔒 Дилер';
+          document.getElementById('dealerPanel').style.display = dealerState.dealerUnlocked ? 'block' : 'none';
+          document.getElementById('lockedCard').style.display = dealerState.dealerUnlocked ? 'none' : 'block';
+
+          // Fire button
+          const fb = document.getElementById('dealerShootBtn');
+          fb.disabled = !nextActive;
+          document.getElementById('fireBtnTitle').textContent = nextActive ? 'Постріл' : 'Магазин порожній';
+          document.getElementById('fireBtnSub').textContent = nextActive
+            ? `#${nextActive.order} → ${TARGET_LABELS[dealerState.selectedTarget]}`
+            : 'Заряди новий раунд';
+          document.querySelectorAll('#targetRow .hw-chip').forEach(c => c.classList.toggle('active', c.dataset.target === dealerState.selectedTarget));
+
+          // Requests queue
+          const rqWrap = document.getElementById('reqQueueWrap');
+          const rq = document.getElementById('reqQueue');
+          rqWrap.style.display = dealerState.requests.length ? 'block' : 'none';
+          document.getElementById('reqCountBadge').textContent = String(dealerState.requests.length);
+          rq.innerHTML = '';
+          dealerState.requests.forEach(req => {
+            const row = document.createElement('div');
+            row.className = 'req-item';
+            row.innerHTML = `<div class="req-text"><strong>${req.fromNick}</strong> просить переглянути: <strong>${req.shellOrder ? 'патрон #' + req.shellOrder : 'випадковий патрон'}</strong></div>`;
+            const btns = document.createElement('div');
+            btns.className = 'req-btns';
+            const bPriv = document.createElement('button');
+            bPriv.type = 'button'; bPriv.className = 'btn btn-ok'; bPriv.textContent = 'Дозволити (приватно)';
+            bPriv.addEventListener('click', () => grantPeekToPlayer(req.fromRole, req.shellOrder, false, req.id));
+            const bPub = document.createElement('button');
+            bPub.type = 'button'; bPub.className = 'btn btn-amber'; bPub.textContent = 'Усім';
+            bPub.addEventListener('click', () => grantPeekToPlayer(req.fromRole, req.shellOrder, true, req.id));
+            const bDeny = document.createElement('button');
+            bDeny.type = 'button'; bDeny.className = 'btn btn-danger-outline'; bDeny.textContent = 'Відхилити';
+            bDeny.addEventListener('click', () => denyRequest(req.id));
+            btns.appendChild(bPriv); btns.appendChild(bPub); btns.appendChild(bDeny);
+            row.appendChild(btns); rq.appendChild(row);
+          });
+
+          // Dealer magazine stats
+          const liveRem = active.filter(s => s.type === 'live').length;
+          const blankRem = active.filter(s => s.type === 'blank').length;
+          document.getElementById('dealerRemainingBadge').textContent = `ЗАЛИШИЛОСЬ ${active.length}`;
+          document.getElementById('totalCount').textContent = String(dealerState.total);
+          document.getElementById('liveCount').textContent = String(dealerState.live);
+          document.getElementById('statLive').textContent = String(liveRem);
+          document.getElementById('statBlank').textContent = String(blankRem);
+          document.getElementById('progressText').textContent = `Відстріляно: ${spentCount} / ${shells.length}`;
+          document.getElementById('toggleRevealBtn').textContent = dealerState.revealDealer ? 'Сховати ключ' : 'Показати ключ';
+
+          // Shell grid with per-player grant buttons
+          const grid = document.getElementById('chamberGrid');
+          grid.innerHTML = '';
+          shells.forEach((shell) => {
+            const isNext = nextActive && nextActive.order === shell.order;
+            const card = document.createElement('div');
+            card.className = 'shell-card' + (shell.spent ? ' spent' : '') + (isNext ? ' next-up' : '') + (!shell.spent && dealerState.revealDealer ? ` ${shell.type}-revealed` : '');
+            const tagHtml = shell.spent
+              ? `<span class="tag spent-tag">${dealerState.revealDealer ? (shell.type === 'live' ? 'ВІДСТР.•Б' : 'ВІДСТР.•Х') : 'ВІДСТР.'}</span>`
+              : (dealerState.revealDealer
+                ? `<span class="tag ${shell.type}">${shell.type === 'live' ? 'БОЙОВИЙ' : 'ХОЛОСТИЙ'}</span>`
+                : `<span class="tag hidden">ЗАРЯД</span>`);
+            card.innerHTML = `<div class="shell-top"><span>#${shell.order}</span><span>${shell.spent ? 'ВІДСТР.' : (shell.checked ? '✓' : '•')}</span></div><div class="shell-code">${shell.code}</div>${tagHtml}`;
+
+            const acts = document.createElement('div'); acts.className = 'shell-actions';
+            const bShow = document.createElement('button'); bShow.type = 'button'; bShow.className = 'mini-btn'; bShow.textContent = 'Показ';
+            bShow.addEventListener('click', () => openCallOverlay(dealerState.round, shell.order, shell.code, shell.type, 'ПОКАЗ ДИЛЕРА'));
+            const bSpent = document.createElement('button'); bSpent.type = 'button'; bSpent.className = 'mini-btn' + (shell.spent ? ' spent-btn' : '');
+            bSpent.textContent = shell.spent ? 'Повернути' : 'Стріляний';
+            bSpent.addEventListener('click', () => {
+              shell.spent = !shell.spent;
+              if (shell.spent) { shell.checked = true; playMechanicalEject(); } else playShellInsert(0);
+              syncRoomNow(false);
+            });
+            acts.appendChild(bShow); acts.appendChild(bSpent);
+            card.appendChild(acts);
+
+            if (!shell.spent) {
+              const gRow = document.createElement('div'); gRow.className = 'grant-mini-row';
+              ['p1', 'p2', 'p3'].forEach((pr, idx) => {
+                const gb = document.createElement('button'); gb.type = 'button'; gb.className = 'mini-btn';
+                gb.textContent = `→Г${idx + 1}`; gb.title = `Дати приватно ${ROLE_LABELS[pr]}`;
+                gb.addEventListener('click', () => grantPeekToPlayer(pr, shell.order, false));
+                gRow.appendChild(gb);
+              });
+              card.appendChild(gRow);
+            }
+            grid.appendChild(card);
+          });
+        } else {
+          // Player controls
+          const pickRow = document.getElementById('playerPickShellRow');
+          pickRow.innerHTML = '';
+          const randChip = document.createElement('button');
+          randChip.type = 'button'; randChip.className = 'hw-chip' + (playerSelectedShellOrder === null ? ' active' : '');
+          randChip.textContent = 'Рандом';
+          randChip.addEventListener('click', () => { playerSelectedShellOrder = null; playClick('normal'); renderGame(); });
+          pickRow.appendChild(randChip);
+          active.forEach(sh => {
+            const c = document.createElement('button');
+            c.type = 'button'; c.className = 'hw-chip' + (playerSelectedShellOrder === sh.order ? ' active' : '');
+            c.textContent = `#${sh.order}`;
+            c.addEventListener('click', () => { playerSelectedShellOrder = sh.order; playClick('normal'); renderGame(); });
+            pickRow.appendChild(c);
+          });
+
+          const reqBtn = document.getElementById('playerRequestBtn');
+          reqBtn.disabled = playerRequestPending || active.length === 0;
+          document.getElementById('reqBtnTitle').textContent = playerRequestPending ? 'Очікуємо дилера...' : 'Запитати дозвіл';
+          document.getElementById('reqBtnSub').textContent = playerRequestPending
+            ? 'Запит надіслано'
+            : (playerSelectedShellOrder ? `На патрон #${playerSelectedShellOrder}` : 'На випадковий патрон');
+
+          // Incoming Permission Banner
+          const pb = document.getElementById('permBanner');
+          pb.classList.toggle('open', Boolean(playerPendingGrant));
+          if (playerPendingGrant) {
+            document.getElementById('permDesc').textContent = `Дилер дозволив переглянути патрон #${playerPendingGrant.order} (код ${playerPendingGrant.code}).`;
+          }
+        }
+      }
+
+      /* ---------- Overlays ---------- */
+      function clearSeq() {
+        timers.forEach(t => window.clearTimeout(t)); timers = [];
+        window.clearInterval(typeTimer); window.clearInterval(charGlitchTimer); window.clearInterval(telemetryTimer);
+        stopOverlayAudio();
+      }
+      function hideStages() {
+        ['phoneStage', 'pressureIcon', 'xrayIcon', 'telemetryIcon'].forEach(id => { document.getElementById(id).style.display = 'none'; });
+        const ej = document.getElementById('ejectedShell'); ej.classList.remove('fly'); ej.innerHTML = '';
+      }
+      function typewriteText(el, full, ms) {
+        window.clearInterval(typeTimer); el.textContent = ''; let i = 0;
+        typeTimer = window.setInterval(() => {
+          i++; const b = full.slice(0, i);
+          el.innerHTML = (i < full.length && Math.random() < 0.4 && prefs.fxIntensity > 15)
+            ? b.slice(0, -1) + `<span class="gl-char">${GLITCH_CHARS[Math.floor(Math.random() * GLITCH_CHARS.length)]}</span>`
+            : b;
+          playTypeTick();
+          if (i >= full.length) { window.clearInterval(typeTimer); el.textContent = full; }
+        }, ms);
+      }
+      function openCallOverlay(round, order, code, shellType, kickerText) {
+        clearSeq(); hideStages();
+        const timing = DELAY_MAP[prefs.delayMode] || DELAY_MAP.normal;
+        const ov = document.getElementById('overlay');
+        const kicker = document.getElementById('ovKicker'), codeEl = document.getElementById('ovCode');
+        const typeEl = document.getElementById('ovType'), slotEl = document.getElementById('ovSlot');
+        ov.className = 'open ringing';
+        document.getElementById('phoneStage').style.display = 'flex';
+        kicker.textContent = kickerText || 'ВХІДНИЙ ВИКЛИК ДИЛЕРА...';
+        codeEl.textContent = code; typeEl.textContent = 'ДЗВІНОК'; slotEl.textContent = `Патрон #${order}`;
+        playPhoneRing(timing.ring / 1000);
+
+        timers.push(window.setTimeout(() => {
+          hideStages(); ov.className = 'open scanning';
+          document.documentElement.style.setProperty('--scan-dur', `${(timing.scan / 1000).toFixed(2)}s`);
+          const m = prefs.shotMode === 'random' ? ['pressure', 'xray', 'telemetry'][Math.floor(Math.random() * 3)] : prefs.shotMode;
+          if (m === 'xray') { document.getElementById('xrayCodeText').textContent = code; document.getElementById('xrayIcon').style.display = 'flex'; }
+          else if (m === 'telemetry') {
+            document.getElementById('telemetryIcon').style.display = 'block';
+            document.getElementById('telLine1').textContent = `CHAMBER #${order} // SYNC`;
+            telemetryTimer = window.setInterval(() => { document.getElementById('telLine3').textContent = `PRESSURE: ${Math.floor(20 + Math.random() * 78)}%`; }, 120);
+          } else { const f = document.getElementById('pressureFill'); f.style.animation = 'none'; void f.offsetWidth; f.style.animation = ''; document.getElementById('pressureIcon').style.display = 'flex'; }
+          kicker.textContent = 'ПЕРЕВІРКА СИГНАЛУ...'; typeEl.textContent = '▓▒░'; slotEl.textContent = "З'єднання нестабільне...";
+          playStaticNoise(timing.scan / 1000, false);
+        }, timing.ring));
+
+        timers.push(window.setTimeout(() => { stopOverlayAudio(); window.clearInterval(telemetryTimer); ov.className = 'open blackout'; }, timing.ring + timing.scan));
+        timers.push(window.setTimeout(() => {
+          hideStages(); const isLive = shellType === 'live';
+          ov.className = `open ${isLive ? 'live' : 'blank'}`;
+          kicker.textContent = `РАУНД #${round} • ПАТРОН #${order}`; codeEl.textContent = code;
+          typewriteText(typeEl, isLive ? 'БОЙОВИЙ' : 'ХОЛОСТИЙ', 82);
+          slotEl.textContent = isLive ? 'ШКОДА Є • LIVE SHELL' : 'БЕЗ ШКОДИ • BLANK SHELL';
+          playResultTone(isLive, false);
+        }, timing.ring + timing.scan + timing.beat));
+      }
+      function openShotOverlay(ev) {
+        clearSeq(); hideStages();
+        const timing = DELAY_MAP[prefs.delayMode] || DELAY_MAP.normal;
+        const ov = document.getElementById('overlay');
+        const kicker = document.getElementById('ovKicker'), codeEl = document.getElementById('ovCode');
+        const typeEl = document.getElementById('ovType'), slotEl = document.getElementById('ovSlot');
+        const targetLabel = ev.targetName ? ` → ${ev.targetName.toUpperCase()}` : '';
+        ov.className = 'open heavy-glitch';
+        kicker.textContent = `РАУНД #${ev.round} • ПОСТРІЛ #${ev.order}${targetLabel}`;
+        codeEl.textContent = ev.code; typeEl.textContent = '▓█▒░▓'; slotEl.textContent = 'ДИЛЕР ТИСНЕ НА ГАЧОК...';
+        playPumpRack(0); playStaticNoise(timing.shotGlitch / 1000, true);
+        timers.push(window.setTimeout(() => { stopOverlayAudio(); ov.className = 'open blackout'; }, timing.shotGlitch));
+        timers.push(window.setTimeout(() => {
+          const isLive = ev.shellType === 'live';
+          ov.className = `open ${isLive ? 'shot-flash-live' : 'shot-flash-blank'}`;
+          kicker.textContent = isLive ? '!!!' : '•'; codeEl.textContent = ''; typeEl.textContent = isLive ? 'БУМ' : 'КЛАЦ'; slotEl.textContent = '';
+          playResultTone(isLive, true); playMechanicalEject();
+        }, timing.shotGlitch + timing.beat));
+        timers.push(window.setTimeout(() => {
+          const isLive = ev.shellType === 'live';
+          ov.className = `open ${isLive ? 'live' : 'blank'}`;
+          kicker.textContent = `РАУНД #${ev.round} • ПОСТРІЛ #${ev.order}${targetLabel}`;
+          codeEl.textContent = ev.code; typewriteText(typeEl, isLive ? 'БОЙОВИЙ' : 'ХОЛОСТИЙ', 78);
+          slotEl.textContent = isLive ? 'ПОСТРІЛ! Є ШКОДА' : 'КЛАЦ! БЕЗ ШКОДИ';
+          const ej = document.getElementById('ejectedShell'); ej.innerHTML = shellSvg(`spent-${ev.shellType}`); ej.classList.add('fly');
+          if (prefs.fxIntensity > 10) document.body.classList.add('flicker-burst');
+          timers.push(window.setTimeout(() => document.body.classList.remove('flicker-burst'), 280));
+        }, timing.shotGlitch + timing.beat + 115));
+      }
+      function closeOverlay() { clearSeq(); hideStages(); document.getElementById('overlay').className = ''; playClick('normal'); }
+
+      /* ---------- Wiring ---------- */
+      document.querySelectorAll('#transportRow .hw-chip').forEach(b => b.addEventListener('click', () => {
+        transportMode = b.dataset.transport;
+        document.querySelectorAll('#transportRow .hw-chip').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); playClick('normal');
+      }));
+      document.querySelectorAll('#roleGrid .role-chip').forEach(b => b.addEventListener('click', () => {
+        selectedRole = b.dataset.role;
+        document.querySelectorAll('#roleGrid .role-chip').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); playClick('normal');
+      }));
+      document.getElementById('enterRoomBtn').addEventListener('click', enterRoom);
+      document.getElementById('leaveRoomBtn').addEventListener('click', leaveRoom);
+      document.getElementById('copyInviteBtn').addEventListener('click', () => {
+        const url = new URL(window.location.href);
+        url.searchParams.set('room', roomCode);
+        if (navigator.clipboard) navigator.clipboard.writeText(url.toString()).then(() => toast('Посилання на кімнату скопійовано!')).catch(() => toast(`Код кімнати: ${roomCode}`));
+        else toast(`Код кімнати: ${roomCode}`);
+        playClick('normal');
+      });
+
+      // Player request & accept
+      document.getElementById('playerRequestBtn').addEventListener('click', () => {
+        if (playerRequestPending) return;
+        playerRequestPending = true;
+        playClick('normal');
+        sendToDealer({ type: 'REQUEST_PEEK', role: myRole, nick: myNick, shellOrder: playerSelectedShellOrder });
+        toast('Запит надіслано дилеру!');
+        renderGame();
+      });
+      document.getElementById('acceptPeekBtn').addEventListener('click', () => {
+        if (!playerPendingGrant) return;
+        const g = playerPendingGrant;
+        playerPendingGrant = null;
+        renderGame();
+        openCallOverlay(g.round, g.order, g.code, g.shellType, 'ПРИВАТНИЙ ДОЗВІЛ ДИЛЕРА');
+      });
+
+      // Dealer actions
+      document.querySelectorAll('#targetRow .hw-chip').forEach(b => b.addEventListener('click', () => {
+        dealerState.selectedTarget = b.dataset.target; playClick('normal'); renderGame();
+      }));
+      document.getElementById('dealerRandomPickBtn').addEventListener('click', () => {
+        const avail = dealerState.shells.filter(s => !s.spent);
+        if (!avail.length) { initDealerMagazine(true, true); return; }
+        const unchecked = avail.filter(s => !s.checked);
+        const pool = unchecked.length ? unchecked : avail;
+        const sh = pool[Math.floor(Math.random() * pool.length)];
+        sh.checked = true; syncRoomNow(false);
+        openCallOverlay(dealerState.round, sh.order, sh.code, sh.type, 'ПЕРЕВІРКА ДИЛЕРА');
+      });
+      document.getElementById('dealerShootBtn').addEventListener('click', dealerFireNext);
+      document.querySelectorAll('[data-quick-grant]').forEach(b => b.addEventListener('click', () => grantPeekToPlayer(b.dataset.quickGrant, null, false)));
+      document.getElementById('minusShells').addEventListener('click', () => { dealerState.total = Math.max(2, dealerState.total - 1); if (dealerState.live > dealerState.total) dealerState.live = dealerState.total; playClick('normal'); renderGame(); });
+      document.getElementById('plusShells').addEventListener('click', () => { dealerState.total = Math.min(9, dealerState.total + 1); playClick('normal'); renderGame(); });
+      document.getElementById('minusLive').addEventListener('click', () => { dealerState.live = Math.max(0, dealerState.live - 1); playClick('normal'); renderGame(); });
+      document.getElementById('plusLive').addEventListener('click', () => { dealerState.live = Math.min(dealerState.total, dealerState.live + 1); playClick('normal'); renderGame(); });
+      document.getElementById('loadBtn').addEventListener('click', () => initDealerMagazine(true, true));
+      document.getElementById('restoreSpentBtn').addEventListener('click', () => { dealerState.shells.forEach(s => { s.spent = false; }); addLog('Повернуто всі відстріляні патрони'); playShellInsert(0); syncRoomNow(false); });
+      document.getElementById('reshuffleOrderBtn').addEventListener('click', () => {
+        const types = shuffleArray(dealerState.shells.map(s => s.type));
+        dealerState.shells = dealerState.shells.map((s, idx) => ({ order: idx + 1, code: rand5(), type: types[idx], checked: false, spent: false }));
+        addLog('Порядок патронів перемішано', 'l-amber'); playLoadAnim(); syncRoomNow(true);
+      });
+      document.getElementById('resetRoundBtn').addEventListener('click', () => {
+        const btn = document.getElementById('resetRoundBtn');
+        if (!resetConfirmPending) {
+          resetConfirmPending = true; btn.textContent = 'Підтвердити?'; playClick('normal');
+          window.setTimeout(() => { resetConfirmPending = false; btn.textContent = 'Скинути раунд'; }, 3500);
+          return;
+        }
+        resetConfirmPending = false; btn.textContent = 'Скинути раунд';
+        usedCodes.clear(); dealerState.round = 1; initDealerMagazine(false, true);
+      });
+      document.getElementById('toggleRevealBtn').addEventListener('click', () => { dealerState.revealDealer = !dealerState.revealDealer; playClick('normal'); renderGame(); });
+      document.getElementById('lockDealerBtn').addEventListener('click', () => { dealerState.dealerUnlocked = false; playClick('normal'); renderGame(); });
+      document.getElementById('dealerLockBtn').addEventListener('click', () => {
+        if (dealerState.dealerUnlocked) { dealerState.dealerUnlocked = false; renderGame(); }
+        else { document.getElementById('pinError').textContent = ''; document.getElementById('pinInput').value = ''; document.getElementById('pinModal').classList.add('open'); }
+      });
+      document.getElementById('openPinBtn').addEventListener('click', () => { document.getElementById('pinError').textContent = ''; document.getElementById('pinInput').value = ''; document.getElementById('pinModal').classList.add('open'); });
+      document.getElementById('pinCancelBtn').addEventListener('click', () => document.getElementById('pinModal').classList.remove('open'));
+      document.getElementById('pinSubmitBtn').addEventListener('click', () => {
+        if (document.getElementById('pinInput').value.trim() === DEALER_PIN) { dealerState.dealerUnlocked = true; document.getElementById('pinModal').classList.remove('open'); playClick('grant'); renderGame(); }
+        else { document.getElementById('pinError').textContent = 'Невірний PIN'; playClick('error'); }
+      });
+
+      // FX Drawer & Header
+      document.getElementById('fxToggleBtn').addEventListener('click', () => { document.getElementById('calibrationDrawer').classList.toggle('open'); playClick('normal'); });
+      document.getElementById('closeFxBtn').addEventListener('click', () => document.getElementById('calibrationDrawer').classList.remove('open'));
+      document.getElementById('volSlider').addEventListener('input', e => { prefs.volume = Number(e.target.value); applyFxVars(); });
+      document.getElementById('fxSlider').addEventListener('input', e => { prefs.fxIntensity = Number(e.target.value); applyFxVars(); });
+      document.querySelectorAll('#delayRow .hw-chip').forEach(b => b.addEventListener('click', () => { prefs.delayMode = b.dataset.delay; applyFxVars(); playClick('normal'); }));
+      document.querySelectorAll('#scannerRow .hw-chip').forEach(b => b.addEventListener('click', () => { prefs.shotMode = b.dataset.shotMode; applyFxVars(); playClick('normal'); }));
+      document.getElementById('soundToggleBtn').addEventListener('click', () => { prefs.soundEnabled = !prefs.soundEnabled; const sb = document.getElementById('soundToggleBtn'); sb.textContent = prefs.soundEnabled ? '🔊' : '🔇'; sb.classList.toggle('active', prefs.soundEnabled); });
+      document.getElementById('ovClose').addEventListener('click', e => { e.stopPropagation(); closeOverlay(); });
+      document.getElementById('overlay').addEventListener('click', closeOverlay);
+      document.getElementById('fullscreenBtn').addEventListener('click', async () => {
+        try {
+          if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+          else await document.exitFullscreen();
+        } catch (_) {}
+      });
+
+      // Pre-fill room code from URL or random
+      const qp = new URLSearchParams(window.location.search).get('room');
+      document.getElementById('roomCodeInput').value = qp ? qp.toUpperCase().slice(0, 6) : String(Math.floor(1000 + Math.random() * 9000));
+      if (qp) {
+        selectedRole = 'p1';
+        document.querySelectorAll('#roleGrid .role-chip').forEach(x => x.classList.toggle('active', x.dataset.role === 'p1'));
+      }
+      applyFxVars();
+    })();
+  </script>
+</body>
+</html>
